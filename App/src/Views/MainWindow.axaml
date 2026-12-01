@@ -1,0 +1,61 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
+        xmlns:views="clr-namespace:Markwardt.OllamaControlPanel.Views"
+        x:Class="Markwardt.OllamaControlPanel.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Title="Ollama Control Panel"
+        Width="1100" Height="760" MinWidth="820" MinHeight="520">
+  <Window.Styles>
+    <Style Selector="Ellipse.dot">
+      <Setter Property="Fill" Value="Gray" />
+    </Style>
+    <Style Selector="Ellipse.dot.active">
+      <Setter Property="Fill" Value="#16A34A" />
+    </Style>
+    <Style Selector="Ellipse.dot.failed">
+      <Setter Property="Fill" Value="#DC2626" />
+    </Style>
+    <Style Selector="TextBlock.error">
+      <Setter Property="Foreground" Value="#DC2626" />
+    </Style>
+  </Window.Styles>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Padding="12" BorderThickness="0,0,0,1" BorderBrush="#40808080">
+      <Grid ColumnDefinitions="Auto,*,Auto" DataContext="{Binding Service}" x:DataType="vm:ServiceViewModel">
+        <Ellipse Classes="dot" Classes.active="{Binding IsActive}" Classes.failed="{Binding IsFailed}" Width="14" Height="14" Margin="0,0,10,0" />
+        <StackPanel Grid.Column="1">
+          <TextBlock Classes="heading" Text="{Binding StateText, StringFormat='Service: {0}'}" />
+          <TextBlock Classes="hint" Text="{Binding DetailText}" />
+          <TextBlock Classes="hint" Text="{Binding ServerText}" />
+        </StackPanel>
+        <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+          <Button Name="StartButton" Content="Start" Command="{Binding StartCommand}" />
+          <Button Name="StopButton" Content="Stop" Command="{Binding StopCommand}" />
+          <Button Name="RestartButton" Content="Restart" Command="{Binding RestartCommand}" />
+          <Button Name="BootButton" Content="{Binding BootButtonText}" Command="{Binding ToggleBootCommand}" />
+        </StackPanel>
+      </Grid>
+    </Border>
+    <Border DockPanel.Dock="Bottom" Padding="12,6" BorderThickness="0,1,0,0" BorderBrush="#40808080">
+      <TextBlock Name="StatusText" Text="{Binding Status.Message}" Classes.error="{Binding Status.IsError}" TextWrapping="Wrap" MaxLines="4" />
+    </Border>
+    <TabControl Name="Sections" Margin="6">
+      <TabItem Header="Models">
+        <views:ModelsView DataContext="{Binding Models}" />
+      </TabItem>
+      <TabItem Header="Loaded">
+        <views:RunningView DataContext="{Binding Running}" />
+      </TabItem>
+      <TabItem Header="Service settings">
+        <views:SettingsView DataContext="{Binding Settings}" />
+      </TabItem>
+      <TabItem Header="Logs" IsSelected="{Binding IsLogsSelected, Mode=TwoWay}">
+        <views:LogsView DataContext="{Binding Logs}" />
+      </TabItem>
+      <TabItem Header="Preferences">
+        <views:PreferencesView DataContext="{Binding Preferences}" />
+      </TabItem>
+    </TabControl>
+  </DockPanel>
+</Window>

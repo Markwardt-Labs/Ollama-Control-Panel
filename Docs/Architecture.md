@@ -1,0 +1,39 @@
+# Architecture
+
+This document explains the high-level design decisions behind the app - *why* it's built the way it
+is, not the class-by-class mechanics of *how*.
+
+## Unprivileged GUI, elevation per action
+
+Running a whole GUI as root exposes every library in it to root, and often fails to reach the
+display. Instead the app runs as the user and elevates single commands with `pkexec`, so the desktop's
+own agent handles passwords and the app never sees one. The cost is one prompt per change, so an
+apply does its writing, reload and restart in a single elevated command.
+
+## systemctl and journalctl rather than D-Bus
+
+The command line tools are stable, need no extra dependency, are easy to replace in tests and make
+every privileged action easy to read in the authorization prompt and the system log.
+
+## A drop-in of its own
+
+Editing the installed unit would be undone by Ollama upgrades, and editing someone's existing
+drop-ins risks losing resource limits and comments. A separate drop-in only ever holds what was set in
+the app, and deleting it undoes everything. The trade-off is that the app cannot remove a variable
+another file sets; it can only override its value.
+
+## Files as the source of truth for settings
+
+The editors need to know which file set each value, to say what a blank field falls back to and to
+warn when a later file wins. systemd's merged `Environment` property loses that, so the app reads the
+unit files systemd lists. These show what applies after the next restart, not necessarily what a
+running process started with.
+
+## Polling
+
+The app polls instead of subscribing because Ollama offers no change notifications. Each probe
+appears as a request line in Ollama's journal while the app is open.
+
+## Linux only
+
+Service control is built on systemd, so a build for another platform would have nothing to control.

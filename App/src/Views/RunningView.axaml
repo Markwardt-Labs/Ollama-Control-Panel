@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
+             x:Class="Markwardt.OllamaControlPanel.Views.RunningView"
+             x:DataType="vm:RunningViewModel"
+             Name="Root">
+  <DockPanel Margin="6">
+    <Button DockPanel.Dock="Bottom" Content="Unload all" Command="{Binding UnloadAllCommand}" IsEnabled="{Binding !IsEmpty}" Margin="0,6,0,0" />
+    <Panel>
+      <TextBlock Text="No models are loaded." IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+      <ScrollViewer>
+        <ItemsControl ItemsSource="{Binding Models}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:RunningModelViewModel">
+              <Border Padding="10" Margin="0,0,0,6" BorderThickness="1" BorderBrush="#40808080" CornerRadius="6">
+                <Grid ColumnDefinitions="*,Auto">
+                  <StackPanel>
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Summary}" />
+                    <TextBlock Classes="hint" Text="{Binding ExpiryText}" />
+                  </StackPanel>
+                  <Button Grid.Column="1" Content="Unload" VerticalAlignment="Center"
+                          Command="{Binding #Root.((vm:RunningViewModel)DataContext).UnloadCommand}"
+                          CommandParameter="{Binding}" />
+                </Grid>
+              </Border>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+      </ScrollViewer>
+    </Panel>
+  </DockPanel>
+</UserControl>

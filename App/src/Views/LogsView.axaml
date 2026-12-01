@@ -1,0 +1,15 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
+             x:Class="Markwardt.OllamaControlPanel.Views.LogsView"
+             x:DataType="vm:LogsViewModel">
+  <DockPanel Margin="6">
+    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
+      <TextBlock Text="Lines" VerticalAlignment="Center" />
+      <ComboBox ItemsSource="{Binding LineChoices}" SelectedItem="{Binding Lines}" />
+      <CheckBox Content="Auto refresh" IsChecked="{Binding AutoRefresh}" />
+      <Button Content="Refresh" Command="{Binding RefreshCommand}" />
+    </StackPanel>
+    <TextBox Name="LogText" Classes="output" Text="{Binding Text, Mode=OneWay}" />
+  </DockPanel>
+</UserControl>

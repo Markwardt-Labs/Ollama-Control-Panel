@@ -1,0 +1,58 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
+             xmlns:m="clr-namespace:Markwardt.OllamaControlPanel.Models"
+             x:Class="Markwardt.OllamaControlPanel.Views.ModelsView"
+             x:DataType="vm:ModelsViewModel">
+  <DockPanel Margin="6">
+    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
+      <TextBlock Classes="heading" Text="Download a model" />
+      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+        <TextBox Name="PullName" Text="{Binding PullName}" PlaceholderText="Model name, such as llama3.2:3b" />
+        <Button Grid.Column="1" Content="Pull" Command="{Binding PullCommand}" />
+        <Button Grid.Column="2" Content="Cancel" Command="{Binding PullCancelCommand}" />
+      </Grid>
+      <ProgressBar Value="{Binding PullPercent}" Maximum="100" IsVisible="{Binding PullCommand.IsRunning}" />
+      <TextBlock Classes="hint" Text="{Binding PullStatus}" />
+    </StackPanel>
+    <Grid ColumnDefinitions="2*,6,3*">
+      <DockPanel>
+        <Button DockPanel.Dock="Bottom" Content="Refresh list" Command="{Binding RefreshCommand}" Margin="0,6,0,0" />
+        <ListBox Name="ModelList" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}">
+          <ListBox.ItemTemplate>
+            <DataTemplate x:DataType="m:OllamaModel">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+                <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                <TextBlock Grid.Column="1" Text="{Binding SizeText}" Margin="8,0,0,0" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="hint" Text="{Binding Summary}" />
+              </Grid>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+      <GridSplitter Grid.Column="1" />
+      <DockPanel Grid.Column="2" Margin="6,0,0,0">
+        <StackPanel DockPanel.Dock="Top" Spacing="8">
+          <TextBlock Classes="heading" Text="{Binding SelectedModel.Name, FallbackValue='Select a model', TargetNullValue='Select a model'}" TextWrapping="Wrap" />
+          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+            <TextBox Text="{Binding KeepAlive}" PlaceholderText="Keep alive: 10m, 2h, -1 = always" />
+            <TextBox Grid.Column="1" Text="{Binding ContextLength}" PlaceholderText="Context length (optional)" />
+          </Grid>
+          <TextBlock Classes="hint" Text="Blank fields use the server defaults. A later request that asks for a different context length makes Ollama reload the model." />
+          <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Name="LoadButton" Content="Load" Command="{Binding LoadCommand}" />
+            <Button Content="Cancel load" Command="{Binding LoadCancelCommand}" />
+            <Button Content="Unload" Command="{Binding UnloadCommand}" />
+            <Button Name="DeleteButton" Content="Delete..." Command="{Binding DeleteCommand}" />
+          </StackPanel>
+          <ProgressBar IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
+          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+            <TextBox Text="{Binding CopyName}" PlaceholderText="New name for a copy" />
+            <Button Grid.Column="1" Content="Copy" Command="{Binding CopyCommand}" />
+          </Grid>
+        </StackPanel>
+        <TextBox Classes="output" Margin="0,8,0,0" Text="{Binding Details, Mode=OneWay}" />
+      </DockPanel>
+    </Grid>
+  </DockPanel>
+</UserControl>

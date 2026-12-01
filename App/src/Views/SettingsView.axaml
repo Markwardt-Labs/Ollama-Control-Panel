@@ -1,0 +1,62 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
+             x:Class="Markwardt.OllamaControlPanel.Views.SettingsView"
+             x:DataType="vm:SettingsViewModel"
+             Name="Root">
+  <DockPanel Margin="6">
+    <StackPanel DockPanel.Dock="Top" Spacing="4" Margin="0,0,0,8">
+      <TextBlock Classes="hint" Text="Only fields you fill in are written. Blank fields keep the value from your other unit files, or the Ollama default." />
+      <TextBlock Classes="hint" Text="{Binding ManagedPath, StringFormat='Apply writes {0} (asks for administrator authorization).'}" />
+      <TextBlock Classes="warning" Text="{Binding WarningText}" IsVisible="{Binding WarningText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+    </StackPanel>
+    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="12" Margin="0,8,0,0">
+      <Button Name="ApplyButton" Content="Apply..." Classes="accent" Command="{Binding ApplyCommand}" />
+      <Button Content="Revert and reload" Command="{Binding ReloadCommand}" />
+      <CheckBox Content="Restart the service if running" IsChecked="{Binding RestartAfterApply}" />
+    </StackPanel>
+    <ScrollViewer>
+      <StackPanel Spacing="14" Margin="0,0,16,0">
+        <ItemsControl ItemsSource="{Binding Settings}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:SettingViewModel">
+              <Grid ColumnDefinitions="3*,2*" ColumnSpacing="16" Margin="0,0,0,14">
+                <StackPanel Spacing="2">
+                  <TextBlock Text="{Binding Definition.Title}" FontWeight="SemiBold" />
+                  <TextBlock Classes="hint" Text="{Binding Definition.Name}" FontFamily="monospace" />
+                  <TextBlock Classes="hint" Text="{Binding Definition.Description}" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Spacing="2">
+                  <TextBox Text="{Binding Value}" IsVisible="{Binding !HasChoices}" />
+                  <ComboBox ItemsSource="{Binding Choices}" SelectedItem="{Binding SelectedChoice}" IsVisible="{Binding HasChoices}" HorizontalAlignment="Stretch" />
+                  <TextBlock Classes="hint" Text="{Binding FallbackText}" />
+                  <TextBlock Classes="warning" Text="{Binding ShadowText}" IsVisible="{Binding ShadowText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+                </StackPanel>
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <TextBlock Classes="heading" Text="Other environment variables" />
+        <TextBlock Classes="hint" Text="For anything without a field above, such as CUDA_VISIBLE_DEVICES or HTTPS_PROXY. Unit files are readable by every user, so do not put secrets here." />
+        <ItemsControl ItemsSource="{Binding CustomVariables}">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="vm:CustomVariableViewModel">
+              <Grid ColumnDefinitions="2*,3*,Auto" ColumnSpacing="8" Margin="0,0,0,6">
+                <TextBox Text="{Binding Name}" PlaceholderText="NAME" />
+                <TextBox Grid.Column="1" Text="{Binding Value}" PlaceholderText="value" />
+                <Button Grid.Column="2" Content="Remove"
+                        Command="{Binding #Root.((vm:SettingsViewModel)DataContext).RemoveVariableCommand}"
+                        CommandParameter="{Binding}" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+        <Button Content="Add variable" Command="{Binding AddVariableCommand}" />
+        <StackPanel Spacing="4" IsVisible="{Binding OtherText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Classes="heading" Text="Also set by other unit files" />
+          <SelectableTextBlock Classes="hint" Text="{Binding OtherText}" FontFamily="monospace" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
+</UserControl>

@@ -1,0 +1,14 @@
+global using System.Net;
+global using System.Text;
+global using Avalonia;
+global using Avalonia.Controls;
+global using Avalonia.Headless;
+global using Avalonia.Headless.XUnit;
+global using Avalonia.Threading;
+global using Avalonia.VisualTree;
+global using Markwardt.OllamaControlPanel.Models;
+global using Markwardt.OllamaControlPanel.Services;
+global using Markwardt.OllamaControlPanel.ViewModels;
+global using Markwardt.OllamaControlPanel.Views;
+global using Moq;
+global using Xunit;
