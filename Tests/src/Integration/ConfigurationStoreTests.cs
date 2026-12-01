@@ -38,10 +38,13 @@ public sealed class ConfigurationStoreTests : IDisposable
     }
 
     private ConfigurationStore Create(params string[] dropIns)
+        => CreateFor("ollama", string.Empty, dropIns);
+
+    private ConfigurationStore CreateFor(string user, string capabilities, params string[] dropIns)
     {
         string fragment = WriteUnit("ollama.service", "[Service]\nExecStart=/bin/true\nEnvironment=\"PATH=/usr/bin\"\n");
         services.Setup(controller => controller.GetStatus(It.IsAny<CancellationToken>()))
-            .ReturnsAsync(new ServiceStatus { LoadState = "loaded", ActiveState = "active", FragmentPath = fragment, DropInPaths = dropIns });
+            .ReturnsAsync(new ServiceStatus { LoadState = "loaded", ActiveState = "active", FragmentPath = fragment, DropInPaths = dropIns, User = user, AmbientCapabilities = capabilities });
 
         // Runs the command for real, as the current user, with the stand-in systemctl first on the path.
         CommandRunner commands = new();
@@ -49,7 +52,7 @@ public sealed class ConfigurationStoreTests : IDisposable
         privileged.Setup(runner => runner.Run(It.IsAny<string>(), It.IsAny<IReadOnlyList<string>>(), It.IsAny<string?>(), It.IsAny<CancellationToken>()))
             .Returns((string file, IReadOnlyList<string> arguments, string? input, CancellationToken cancellation)
                 => commands.Run("/usr/bin/env", [$"PATH={root}:/usr/bin:/bin", file, .. arguments], input, cancellation));
-        return new(services.Object, privileged.Object, preferences.Object, root);
+        return new(services.Object, privileged.Object, preferences.Object, new SettingsValidator(new SettingCatalog()), root, Path.Combine(root, "port-start"));
     }
 
     /// <summary>Values are attributed to the files before and after the managed drop-in.</summary>
@@ -121,6 +124,45 @@ public sealed class ConfigurationStoreTests : IDisposable
         await Assert.ThrowsAsync<InvalidOperationException>(() => store.Apply([], false, TestContext.Current.CancellationToken));
 
         Assert.Equal(content, await File.ReadAllTextAsync(Managed, TestContext.Current.CancellationToken));
+    }
+
+    /// <summary>Even a caller that skips the editors cannot write settings that would not work.</summary>
+    [Fact]
+    public async Task ApplyRefusesSettingsThatWouldNotWork()
+    {
+        string limits = WriteUnit("ollama.service.d/limits.conf", "[Service]\nEnvironment=OLLAMA_FLASH_ATTENTION=0\n");
+        ConfigurationStore store = Create(limits);
+
+        InvalidOperationException exception = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => store.Apply([new() { Name = "OLLAMA_KV_CACHE_TYPE", Value = "q8_0" }], true, TestContext.Current.CancellationToken));
+
+        Assert.Contains("set by limits.conf", exception.Message);
+        Assert.False(File.Exists(Managed));
+        Assert.False(File.Exists(CallLog));
+    }
+
+    /// <summary>Which ports the service can use depends on its account, its capabilities and the kernel.</summary>
+    /// <param name="user">The service account.</param>
+    /// <param name="capabilities">The ambient capabilities.</param>
+    /// <param name="kernelStart">The kernel setting, or <see langword="null"/> if unreadable.</param>
+    /// <param name="expected">The first port the service can use.</param>
+    [Theory]
+    [InlineData("ollama", "", "1024\n", 1024)]
+    [InlineData("ollama", "", "80\n", 80)]
+    [InlineData("ollama", "", null, 1024)]
+    [InlineData("ollama", "cap_chown cap_net_bind_service", "1024", 0)]
+    [InlineData("", "", "1024", 0)]
+    [InlineData("root", "", "1024", 0)]
+    public async Task ReadFindsUsablePorts(string user, string capabilities, string? kernelStart, int expected)
+    {
+        if (kernelStart is not null)
+        {
+            WriteUnit("port-start", kernelStart);
+        }
+
+        ServiceConfiguration configuration = await CreateFor(user, capabilities).Read(TestContext.Current.CancellationToken);
+
+        Assert.Equal(expected, configuration.FirstUnprivilegedPort);
     }
 
     /// <summary>Duplicate names are refused because only one could take effect.</summary>

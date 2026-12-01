@@ -36,7 +36,7 @@ public sealed class MainWindowTests
             new(services.Object, client.Object, address, status),
             new(client.Object, dialogs, running, status),
             running,
-            new(configuration.Object, new SettingCatalog(), dialogs, status),
+            new(configuration.Object, new SettingCatalog(), new SettingsValidator(new SettingCatalog()), dialogs, status),
             new(services.Object, status),
             new(preferences.Object, status));
         return (new() { DataContext = viewModel }, viewModel);
@@ -73,6 +73,53 @@ public sealed class MainWindowTests
         Assert.True(scroll.Extent.Height > scroll.Viewport.Height);
         Assert.Equal(scroll.Extent.Height - scroll.Viewport.Height, scroll.Offset.Y, 1.0);
         window.Close();
+    }
+
+    /// <summary>Choosing a broken combination in the dropdowns disables Apply and shows why next to it.</summary>
+    [AvaloniaFact]
+    public async Task BrokenCombinationShowsReasonAndDisablesApply()
+    {
+        (MainWindow window, MainViewModel viewModel) = CreateWindow();
+        window.Show();
+        await viewModel.Initialize(TestContext.Current.CancellationToken);
+        Find<TabControl>(window, "Sections").SelectedIndex = 2;
+        Dispatcher.UIThread.RunJobs();
+        Assert.True(Find<Button>(window, "ApplyButton").IsEffectivelyEnabled);
+        Assert.False(Find<ScrollViewer>(window, "ProblemPanel").IsVisible);
+
+        Choose(window, "OLLAMA_KV_CACHE_TYPE", "q8_0");
+        Choose(window, "OLLAMA_FLASH_ATTENTION", "0");
+
+        Assert.False(Find<Button>(window, "ApplyButton").IsEffectivelyEnabled);
+        Assert.True(Find<ScrollViewer>(window, "ProblemPanel").IsVisible);
+        SelectableTextBlock reason = Find<SelectableTextBlock>(window, "BlockingMessage");
+        Assert.True(reason.IsEffectivelyVisible);
+        Assert.Contains("every model load would fail", reason.Text);
+        Capture(window, "headless-blocked");
+
+        Choose(window, "OLLAMA_FLASH_ATTENTION", "1");
+
+        Assert.True(Find<Button>(window, "ApplyButton").IsEffectivelyEnabled);
+        Assert.False(Find<ScrollViewer>(window, "ProblemPanel").IsVisible);
+        window.Close();
+    }
+
+    private void Choose(Window window, string name, string value)
+    {
+        ComboBox choices = window.GetVisualDescendants().OfType<ComboBox>()
+            .Single(box => box.DataContext is SettingViewModel setting && setting.Definition.Name == name);
+        choices.SelectedItem = value;
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private void Capture(Window window, string name)
+    {
+        using Avalonia.Media.Imaging.Bitmap? frame = window.CaptureRenderedFrame();
+        Assert.NotNull(frame);
+        if (Environment.GetEnvironmentVariable("OCP_CAPTURE_DIR") is string directory)
+        {
+            frame.Save(Path.Combine(directory, $"{name}.png"), new Avalonia.Media.Imaging.PngBitmapEncoderOptions());
+        }
     }
 
     /// <summary>Every section renders, the service bar reflects the state and tab changes keep settings intact.</summary>

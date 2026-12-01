@@ -12,7 +12,8 @@ instance on a Debian-based Linux machine:
 - List, load (with keep alive and context length), unload, inspect, copy, delete and download models.
 - See what is loaded, its memory use, CPU/GPU split and when it will unload.
 - Edit the service's environment settings, such as listen address, models directory, keep alive and
-  context length, without touching your other unit files.
+  context length, without touching your other unit files. Values and combinations that would not work
+  are blocked, with the reason.
 - Read the service's journal.
 
 Third-party license notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

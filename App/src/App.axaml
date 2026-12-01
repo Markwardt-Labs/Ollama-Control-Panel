@@ -18,6 +18,13 @@
       <Setter Property="Foreground" Value="#D97706" />
       <Setter Property="TextWrapping" Value="Wrap" />
     </Style>
+    <Style Selector="TextBlock.blocking, SelectableTextBlock.blocking">
+      <Setter Property="Foreground" Value="#DC2626" />
+      <Setter Property="TextWrapping" Value="Wrap" />
+    </Style>
+    <Style Selector="SelectableTextBlock.warning">
+      <Setter Property="Foreground" Value="#D97706" />
+    </Style>
     <Style Selector="TextBox.output">
       <Setter Property="IsReadOnly" Value="True" />
       <Setter Property="AcceptsReturn" Value="True" />

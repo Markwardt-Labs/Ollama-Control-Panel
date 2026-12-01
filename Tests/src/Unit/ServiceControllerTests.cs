@@ -23,12 +23,13 @@ public sealed class ServiceControllerTests
     [Fact]
     public async Task GetStatusParsesProperties()
     {
-        Answer(new() { ExitCode = 0, Output = "LoadState=loaded\nActiveState=active\nSubState=running\nUnitFileState=enabled\nFragmentPath=/a.service\nDropInPaths=/d/1.conf /d/2.conf\n" });
+        Answer(new() { ExitCode = 0, Output = "LoadState=loaded\nActiveState=active\nSubState=running\nUnitFileState=enabled\nUser=ollama\nAmbientCapabilities=\nFragmentPath=/a.service\nDropInPaths=/d/1.conf /d/2.conf\n" });
 
         ServiceStatus status = await Create().GetStatus(TestContext.Current.CancellationToken);
 
         Assert.True(status is { IsInstalled: true, IsRunning: true, IsEnabled: true });
         Assert.Equal(["/d/1.conf", "/d/2.conf"], status.DropInPaths);
+        Assert.Equal("ollama", status.User);
     }
 
     /// <summary>State changes go through the privileged runner.</summary>

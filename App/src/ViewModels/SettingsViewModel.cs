@@ -1,17 +1,47 @@
 namespace Markwardt.OllamaControlPanel.ViewModels;
 
 /// <summary>The editor of the service environment.</summary>
-/// <param name="store">Reads and writes the configuration.</param>
-/// <param name="catalog">The settings that have their own editor.</param>
-/// <param name="dialogs">Asks for confirmation.</param>
-/// <param name="status">Receives messages.</param>
-internal sealed partial class SettingsViewModel(IConfigurationStore store, ISettingCatalog catalog, IDialogService dialogs, IStatusReporter status) : ViewModelBase(status)
+internal sealed partial class SettingsViewModel : ViewModelBase
 {
+    /// <summary>Initializes a new instance of the <see cref="SettingsViewModel"/> class.</summary>
+    /// <param name="store">Reads and writes the configuration.</param>
+    /// <param name="catalog">The settings that have their own editor.</param>
+    /// <param name="validator">Finds settings that would not work.</param>
+    /// <param name="dialogs">Asks for confirmation.</param>
+    /// <param name="status">Receives messages.</param>
+    public SettingsViewModel(IConfigurationStore store, ISettingCatalog catalog, ISettingsValidator validator, IDialogService dialogs, IStatusReporter status)
+        : base(status)
+    {
+        this.store = store;
+        this.validator = validator;
+        this.dialogs = dialogs;
+        Settings = [.. catalog.Definitions.Select(definition => new SettingViewModel(definition))];
+        foreach (SettingViewModel setting in Settings)
+        {
+            setting.PropertyChanged += OnEditorChanged;
+        }
+
+        CustomVariables.CollectionChanged += (_, change) =>
+        {
+            foreach (CustomVariableViewModel added in change.NewItems?.OfType<CustomVariableViewModel>() ?? [])
+            {
+                added.PropertyChanged += OnEditorChanged;
+            }
+
+            Check();
+        };
+    }
+
+    private readonly IConfigurationStore store;
+    private readonly ISettingsValidator validator;
+    private readonly IDialogService dialogs;
+    private ServiceConfiguration? current;
+
     /// <summary>Raised after the configuration has been read from disk.</summary>
     public event EventHandler<ServiceConfiguration>? ConfigurationRead;
 
     /// <summary>The editors of the known settings.</summary>
-    public IReadOnlyList<SettingViewModel> Settings { get; } = [.. catalog.Definitions.Select(definition => new SettingViewModel(definition))];
+    public IReadOnlyList<SettingViewModel> Settings { get; }
 
     /// <summary>The editors of other variables.</summary>
     public ObservableCollection<CustomVariableViewModel> CustomVariables { get; } = [];
@@ -23,6 +53,15 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
     /// <summary>Problems with the configuration.</summary>
     [ObservableProperty]
     public partial string WarningText { get; set; } = string.Empty;
+
+    /// <summary>Why the settings as edited cannot be applied, or empty.</summary>
+    [ObservableProperty]
+    [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
+    public partial string BlockingText { get; set; } = string.Empty;
+
+    /// <summary>Settings from other unit files that would not work, which do not block applying, or empty.</summary>
+    [ObservableProperty]
+    public partial string ConcernText { get; set; } = string.Empty;
 
     /// <summary>The variables that other files set and that have no editor.</summary>
     [ObservableProperty]
@@ -36,6 +75,8 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
     [ObservableProperty]
     [NotifyCanExecuteChangedFor(nameof(ApplyCommand))]
     public partial bool CanApply { get; set; }
+
+    private bool MayApply => CanApply && BlockingText.Length == 0;
 
     /// <summary>Reads the configuration, discarding unapplied edits.</summary>
     /// <returns>A task that completes when the editors are up to date.</returns>
@@ -76,7 +117,46 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
             .Where(pair => !known.Contains(pair.Key))
             .Select(pair => $"{pair.Key}={pair.Value.Value}  (from {pair.Value.SourceName})"));
         CanApply = configuration.CanApply;
+        current = configuration;
+        Check();
     }
+
+    private void OnEditorChanged(object? sender, PropertyChangedEventArgs change)
+    {
+        // The other properties of an editor are derived from these or only descriptive.
+        if (change.PropertyName is nameof(SettingViewModel.Value) or nameof(CustomVariableViewModel.Name))
+        {
+            Check();
+        }
+    }
+
+    private IReadOnlyList<SettingsProblem> Check()
+    {
+        if (current is null)
+        {
+            return [];
+        }
+
+        IReadOnlyList<EnvironmentVariable> overrides = CollectOverrides();
+        List<SettingsProblem> problems = [.. validator.Validate(overrides, current)];
+
+        // Rendering covers what makes the file itself invalid, such as bad or repeated names.
+        try
+        {
+            store.Render(overrides);
+        }
+        catch (InvalidOperationException exception)
+        {
+            problems.Insert(0, new() { Message = exception.Message, IsBlocking = true });
+        }
+
+        BlockingText = Join(problems.Where(problem => problem.IsBlocking));
+        ConcernText = Join(problems.Where(problem => !problem.IsBlocking));
+        return problems;
+    }
+
+    private string Join(IEnumerable<SettingsProblem> problems)
+        => string.Join('\n', problems.Select(problem => $"• {problem.Message}"));
 
     private IReadOnlyList<EnvironmentVariable> CollectOverrides()
     {
@@ -87,11 +167,6 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
             if (value.Length == 0)
             {
                 continue;
-            }
-
-            if (setting.Definition.IsNumber && !long.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out _))
-            {
-                throw new InvalidOperationException($"{setting.Definition.Title} must be a whole number.");
             }
 
             overrides.Add(new() { Name = setting.Definition.Name, Value = value });
@@ -113,10 +188,19 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
     private void RemoveVariable(CustomVariableViewModel variable)
         => CustomVariables.Remove(variable);
 
-    [RelayCommand(CanExecute = nameof(CanApply))]
+    [RelayCommand(CanExecute = nameof(MayApply))]
     private async Task Apply()
         => await Guard(async () =>
         {
+            // Re-read first, so that nobody is asked to confirm something that another file has since made invalid.
+            current = await store.Read();
+            IReadOnlyList<SettingsProblem> problems = Check();
+            if (BlockingText.Length > 0)
+            {
+                Status.ReportError($"Settings not applied.\n{BlockingText}");
+                return;
+            }
+
             IReadOnlyList<EnvironmentVariable> overrides = CollectOverrides();
             string content = store.Render(overrides);
             bool restart = RestartAfterApply;
@@ -124,7 +208,8 @@ internal sealed partial class SettingsViewModel(IConfigurationStore store, ISett
             string effect = restart
                 ? "If the service is running it will restart, which unloads all models and interrupts requests."
                 : "The service keeps its old settings until it restarts.";
-            if (!await dialogs.Confirm("Apply settings", $"{change}\n\n{effect}"))
+            string concerns = problems.Count > 0 ? $"\n\nWarning, from other unit files:\n{ConcernText}" : string.Empty;
+            if (!await dialogs.Confirm("Apply settings", $"{change}\n\n{effect}{concerns}"))
             {
                 return;
             }

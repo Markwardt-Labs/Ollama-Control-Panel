@@ -21,7 +21,7 @@ public sealed class ViewModelTests
         store.Setup(files => files.Read(It.IsAny<CancellationToken>())).ReturnsAsync(configuration);
         store.Setup(files => files.Render(It.IsAny<IReadOnlyList<EnvironmentVariable>>())).Returns("text");
         store.Setup(files => files.Apply(It.IsAny<IReadOnlyList<EnvironmentVariable>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>())).ReturnsAsync(new CommandResult { ExitCode = 0 });
-        return new(store.Object, new SettingCatalog(), dialogs.Object, status.Object);
+        return new(store.Object, new SettingCatalog(), new SettingsValidator(new SettingCatalog()), dialogs.Object, status.Object);
     }
 
     /// <summary>Nothing is deleted unless the user confirms.</summary>
@@ -100,6 +100,90 @@ public sealed class ViewModelTests
         await settings.ApplyCommand.ExecuteAsync(null);
 
         Assert.Equal(["OLLAMA_KEEP_ALIVE=1h", "OLLAMA_DEBUG=true", "CUSTOM=x"], applied.Select(variable => $"{variable.Name}={variable.Value}"));
+    }
+
+    private void Edit(SettingsViewModel settings, string name, string value)
+        => settings.Settings.Single(setting => setting.Definition.Name == name).Value = value;
+
+    /// <summary>Editing into a broken combination disables Apply and says why; fixing it enables Apply again.</summary>
+    [Fact]
+    public async Task ApplyIsBlockedWhileSettingsWouldNotWork()
+    {
+        SettingsViewModel settings = CreateSettings(new() { ManagedPath = "/m.conf" });
+        await settings.Reload();
+
+        Edit(settings, "OLLAMA_KV_CACHE_TYPE", "q8_0");
+        Assert.True(settings.ApplyCommand.CanExecute(null));
+        Edit(settings, "OLLAMA_FLASH_ATTENTION", "0");
+
+        Assert.False(settings.ApplyCommand.CanExecute(null));
+        Assert.Contains("every model load would fail", settings.BlockingText);
+        Edit(settings, "OLLAMA_FLASH_ATTENTION", "1");
+        Assert.True(settings.ApplyCommand.CanExecute(null));
+        Assert.Empty(settings.BlockingText);
+    }
+
+    /// <summary>Custom variables are checked as they are added, edited and removed.</summary>
+    [Fact]
+    public async Task CustomVariablesAreChecked()
+    {
+        SettingsViewModel settings = CreateSettings(new() { ManagedPath = "/m.conf" });
+        await settings.Reload();
+        settings.AddVariableCommand.Execute(null);
+        CustomVariableViewModel variable = Assert.Single(settings.CustomVariables);
+
+        variable.Name = "OLLAMA_FLASH_ATTENTION";
+        variable.Value = "off";
+
+        Assert.False(settings.ApplyCommand.CanExecute(null));
+        settings.RemoveVariableCommand.Execute(variable);
+        Assert.True(settings.ApplyCommand.CanExecute(null));
+    }
+
+    /// <summary>Names the unit file cannot hold, including repeats, block Apply with the reason.</summary>
+    [Fact]
+    public async Task UnwritableVariablesAreExplained()
+    {
+        SettingsViewModel settings = CreateSettings(new() { ManagedPath = "/m.conf" });
+        store.Setup(files => files.Render(It.IsAny<IReadOnlyList<EnvironmentVariable>>())).Throws(new InvalidOperationException("A is set more than once."));
+
+        await settings.Reload();
+
+        Assert.False(settings.ApplyCommand.CanExecute(null));
+        Assert.Contains("A is set more than once.", settings.BlockingText);
+    }
+
+    /// <summary>If another file changed so the edits no longer work, nothing is confirmed or written.</summary>
+    [Fact]
+    public async Task ApplyRechecksAgainstCurrentFiles()
+    {
+        SettingsViewModel settings = CreateSettings(new() { ManagedPath = "/m.conf" });
+        await settings.Reload();
+        Edit(settings, "OLLAMA_KV_CACHE_TYPE", "q8_0");
+        SourcedValue off = new() { Value = "0", Source = "/d/new.conf" };
+        store.Setup(files => files.Read(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServiceConfiguration { ManagedPath = "/m.conf", Inherited = new Dictionary<string, SourcedValue> { ["OLLAMA_FLASH_ATTENTION"] = off } });
+
+        await settings.ApplyCommand.ExecuteAsync(null);
+
+        status.Verify(reporter => reporter.ReportError(It.Is<string>(message => message.Contains("new.conf"))));
+        dialogs.Verify(dialog => dialog.Confirm(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<CancellationToken>()), Times.Never());
+        store.Verify(files => files.Apply(It.IsAny<IReadOnlyList<EnvironmentVariable>>(), It.IsAny<bool>(), It.IsAny<CancellationToken>()), Times.Never());
+        Assert.Equal("q8_0", settings.Settings.Single(setting => setting.Definition.Name == "OLLAMA_KV_CACHE_TYPE").Value);
+    }
+
+    /// <summary>Problems in other files are shown and repeated in the confirmation, without blocking.</summary>
+    [Fact]
+    public async Task OtherFilesProblemsAreShownInConfirmation()
+    {
+        SourcedValue days = new() { Value = "1d", Source = "/d/limits.conf" };
+        SettingsViewModel settings = CreateSettings(new() { ManagedPath = "/m.conf", Inherited = new Dictionary<string, SourcedValue> { ["OLLAMA_KEEP_ALIVE"] = days } });
+        await settings.Reload();
+
+        Assert.Contains("limits.conf", settings.ConcernText);
+        Assert.True(settings.ApplyCommand.CanExecute(null));
+        await settings.ApplyCommand.ExecuteAsync(null);
+        dialogs.Verify(dialog => dialog.Confirm(It.IsAny<string>(), It.Is<string>(message => message.Contains("not a duration")), It.IsAny<CancellationToken>()));
     }
 
     /// <summary>Declining the confirmation writes nothing.</summary>

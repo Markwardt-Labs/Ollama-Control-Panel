@@ -39,7 +39,9 @@ internal sealed class App : Application
         CommandRunner commands = new();
         PrivilegedRunner privileged = new(commands, Environment.IsPrivilegedProcess);
         ServiceController services = new(commands, privileged, preferences);
-        ConfigurationStore configuration = new(services, privileged, preferences, "/etc/systemd/system");
+        SettingCatalog catalog = new();
+        SettingsValidator validator = new(catalog);
+        ConfigurationStore configuration = new(services, privileged, preferences, validator, "/etc/systemd/system");
         ServerAddress address = new(Environment.GetEnvironmentVariable("OLLAMA_HOST"));
         OllamaClient client = new(http, address);
         DialogService dialogs = new(() => window);
@@ -53,7 +55,7 @@ internal sealed class App : Application
             new(services, client, address, status),
             new(client, dialogs, running, status),
             running,
-            new(configuration, new SettingCatalog(), dialogs, status),
+            new(configuration, catalog, validator, dialogs, status),
             new(services, status),
             new(preferences, status));
     }

@@ -36,7 +36,7 @@ internal sealed class ServiceController(ICommandRunner commands, IPrivilegedRunn
     {
         CommandResult result = await commands.Run(
             "systemctl",
-            ["show", Unit, "--property=LoadState,ActiveState,SubState,UnitFileState,FragmentPath,DropInPaths"],
+            ["show", Unit, "--property=LoadState,ActiveState,SubState,UnitFileState,FragmentPath,DropInPaths,User,AmbientCapabilities"],
             cancellation: cancellation);
         if (!result.IsSuccess)
         {
@@ -56,6 +56,8 @@ internal sealed class ServiceController(ICommandRunner commands, IPrivilegedRunn
             SubState = values.GetValueOrDefault("SubState", string.Empty),
             UnitFileState = values.GetValueOrDefault("UnitFileState", string.Empty),
             FragmentPath = values.GetValueOrDefault("FragmentPath", string.Empty),
+            User = values.GetValueOrDefault("User", string.Empty),
+            AmbientCapabilities = values.GetValueOrDefault("AmbientCapabilities", string.Empty),
             DropInPaths = values.GetValueOrDefault("DropInPaths", string.Empty).Split(' ', StringSplitOptions.RemoveEmptyEntries),
         };
     }

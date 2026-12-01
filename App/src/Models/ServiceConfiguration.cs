@@ -21,6 +21,9 @@ internal sealed record ServiceConfiguration
     /// <summary>Whether the managed drop-in can be rewritten without losing anything.</summary>
     public bool CanApply { get; init; } = true;
 
+    /// <summary>The lowest port the service can listen on; 0 means any.</summary>
+    public int FirstUnprivilegedPort { get; init; }
+
     /// <summary>Gets the value the unit files give a variable.</summary>
     /// <param name="name">The variable name.</param>
     /// <returns>The effective value, or <see langword="null"/> if no unit file sets it.</returns>

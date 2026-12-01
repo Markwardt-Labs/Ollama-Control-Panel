@@ -17,7 +17,4 @@ internal sealed record SettingDefinition
 
     /// <summary>The allowed values, or empty if the setting is free text.</summary>
     public IReadOnlyList<string> Choices { get; init; } = [];
-
-    /// <summary>Whether the value must be a non-negative whole number.</summary>
-    public bool IsNumber { get; init; }
 }

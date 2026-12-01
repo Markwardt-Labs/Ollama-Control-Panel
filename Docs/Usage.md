@@ -20,6 +20,11 @@ and pulling the same name again resumes it.
 
 In Service settings, fill in only what you want to change; the text under each field shows what
 applies while it is blank. Apply shows the exact file it will write before asking for authorization.
+
+Apply is disabled while the settings would not work, and a message above it says why and what to
+change. For example, a `q8_0` or `q4_0` K/V cache cannot be combined with flash attention `0`. If
+only your other unit files have such a problem, it appears as a warning, which you can usually fix by
+filling in that setting here, and Apply stays available.
 Clearing every field and applying removes the app's file, returning the service to its previous
 settings.
 

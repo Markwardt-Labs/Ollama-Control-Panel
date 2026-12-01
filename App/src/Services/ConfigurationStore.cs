@@ -19,7 +19,9 @@ internal interface IConfigurationStore
     /// <param name="restart">Whether to restart the service if it is running.</param>
     /// <param name="cancellation">Cancels the change.</param>
     /// <returns>The outcome of the command.</returns>
-    /// <exception cref="InvalidOperationException">A variable is invalid, or the drop-in has content that would be lost.</exception>
+    /// <exception cref="InvalidOperationException">
+    /// A variable is invalid, the settings would not work, or the drop-in has content that would be lost.
+    /// </exception>
     Task<CommandResult> Apply(IReadOnlyList<EnvironmentVariable> overrides, bool restart, CancellationToken cancellation = default);
 }
 
@@ -27,8 +29,16 @@ internal interface IConfigurationStore
 /// <param name="services">Supplies the unit files systemd applies.</param>
 /// <param name="privileged">Writes the drop-in.</param>
 /// <param name="preferences">Supplies the service name.</param>
+/// <param name="validator">Refuses settings that would not work.</param>
 /// <param name="systemdDirectory">The directory holding local unit configuration.</param>
-internal sealed class ConfigurationStore(IServiceController services, IPrivilegedRunner privileged, IPreferencesStore preferences, string systemdDirectory) : IConfigurationStore
+/// <param name="unprivilegedPortPath">The kernel file naming the lowest port open to ordinary users.</param>
+internal sealed class ConfigurationStore(
+    IServiceController services,
+    IPrivilegedRunner privileged,
+    IPreferencesStore preferences,
+    ISettingsValidator validator,
+    string systemdDirectory,
+    string unprivilegedPortPath = "/proc/sys/net/ipv4/ip_unprivileged_port_start") : IConfigurationStore
 {
     // Drop-ins apply in file name order, so this prefix makes the managed one win over the usual override.conf.
     private readonly string managedFileName = "zz-ollama-control-panel.conf";
@@ -104,6 +114,7 @@ internal sealed class ConfigurationStore(IServiceController services, IPrivilege
             Shadowing = shadowing,
             Warnings = warnings,
             CanApply = canApply,
+            FirstUnprivilegedPort = await FindFirstUnprivilegedPort(status, cancellation),
         };
     }
 
@@ -139,11 +150,36 @@ internal sealed class ConfigurationStore(IServiceController services, IPrivilege
             throw new InvalidOperationException(string.Join(' ', current.Warnings));
         }
 
+        // Checked against a fresh read, in case another unit file changed since the settings were shown.
+        string[] blocking = [.. validator.Validate(overrides, current).Where(problem => problem.IsBlocking).Select(problem => problem.Message)];
+        if (blocking.Length > 0)
+        {
+            throw new InvalidOperationException(string.Join('\n', blocking));
+        }
+
         return await privileged.Run(
             "/bin/sh",
             ["-c", applyScript, "ollama-control-panel", current.ManagedPath, Unit, restart ? "yes" : "no"],
             content,
             cancellation);
+    }
+
+    private async Task<int> FindFirstUnprivilegedPort(ServiceStatus status, CancellationToken cancellation = default)
+    {
+        if (status.User is "" or "root" or "0" || status.AmbientCapabilities.Contains("cap_net_bind_service", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        try
+        {
+            string text = await File.ReadAllTextAsync(unprivilegedPortPath, cancellation);
+            return int.TryParse(text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int port) ? port : 1024;
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return 1024;
+        }
     }
 
     private bool IsForeign(UnitDirective directive)

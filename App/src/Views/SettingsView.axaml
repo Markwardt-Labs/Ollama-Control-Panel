@@ -15,6 +15,25 @@
       <Button Content="Revert and reload" Command="{Binding ReloadCommand}" />
       <CheckBox Content="Restart the service if running" IsChecked="{Binding RestartAfterApply}" />
     </StackPanel>
+    <ScrollViewer Name="ProblemPanel" DockPanel.Dock="Bottom" MaxHeight="150" Margin="0,8,0,0"
+                  IsVisible="{Binding #ProblemList.IsVisible}">
+      <StackPanel Name="ProblemList" Spacing="6">
+        <StackPanel.IsVisible>
+          <MultiBinding Converter="{x:Static BoolConverters.Or}">
+            <Binding Path="BlockingText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+            <Binding Path="ConcernText" Converter="{x:Static StringConverters.IsNotNullOrEmpty}" />
+          </MultiBinding>
+        </StackPanel.IsVisible>
+        <StackPanel IsVisible="{Binding BlockingText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Classes="blocking" Text="Apply is blocked because these settings would not work:" FontWeight="SemiBold" />
+          <SelectableTextBlock Name="BlockingMessage" Classes="blocking" Text="{Binding BlockingText}" />
+        </StackPanel>
+        <StackPanel IsVisible="{Binding ConcernText, Converter={x:Static StringConverters.IsNotNullOrEmpty}}">
+          <TextBlock Classes="warning" Text="Your other unit files have settings that would not work (this does not block Apply):" FontWeight="SemiBold" />
+          <SelectableTextBlock Name="ConcernMessage" Classes="warning" Text="{Binding ConcernText}" TextWrapping="Wrap" />
+        </StackPanel>
+      </StackPanel>
+    </ScrollViewer>
     <ScrollViewer>
       <StackPanel Spacing="14" Margin="0,0,16,0">
         <ItemsControl ItemsSource="{Binding Settings}">

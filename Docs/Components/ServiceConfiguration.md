@@ -1,6 +1,7 @@
 # Service configuration
 
-`ConfigurationStore` and `SystemdUnit` read the service's environment and rewrite the app's drop-in.
+`ConfigurationStore`, `SettingsValidator` and `SystemdUnit` read the service's environment, refuse
+settings that would not work and rewrite the app's drop-in.
 
 ## Which value wins
 
@@ -28,6 +29,29 @@ a stopped service stopped.
 
 A successful `try-restart` does not prove Ollama stayed up: a bad value can make it exit just after
 starting, which then shows in the service state and journal.
+
+## Refusing settings that would not work
+
+Ollama accepts almost any text and then crashes, fails every load or quietly does something else, so
+the app checks values itself. A value is refused when it would:
+
+- stop the server starting (an origin the web library rejects, a models path that is not absolute, a
+  port the service account may not use);
+- break at run time (a quantized K/V cache with flash attention off, an unknown cache type, an empty
+  request queue, which can deadlock the scheduler);
+- be silently ignored or reversed (a malformed number, duration or port, or a switch such as `off`,
+  which Ollama reads as on).
+
+Combinations are judged on the values that end up in effect across all unit files. A problem blocks
+only if a value being applied is part of it; otherwise it is a warning, so a fault elsewhere never
+prevents unrelated changes or removing the drop-in. A bad value being written is refused even if a
+later file currently hides it. The editors show problems as you type, and `Apply` checks again against
+freshly read files, both before the confirmation and in `ConfigurationStore`.
+
+The rules mirror how Ollama 0.40.13 and its bundled llama.cpp (b11963) parse these variables, so they
+need rechecking when Ollama changes. Failures that depend on hardware, the model or the file system
+are not predicted: whether flash attention is supported, whether a model's shape suits a cache type,
+whether a models directory is accessible, and whether an address exists and its port is free.
 
 ## Escaping
 

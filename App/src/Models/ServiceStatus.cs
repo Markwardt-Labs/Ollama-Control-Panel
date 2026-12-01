@@ -18,6 +18,12 @@ internal sealed record ServiceStatus
     /// <summary>The path of the main unit file.</summary>
     public string FragmentPath { get; init; } = string.Empty;
 
+    /// <summary>The account the service runs as; empty means root.</summary>
+    public string User { get; init; } = string.Empty;
+
+    /// <summary>The capabilities the service keeps although it does not run as root.</summary>
+    public string AmbientCapabilities { get; init; } = string.Empty;
+
     /// <summary>The drop-in files systemd currently applies, in the order it applies them.</summary>
     public IReadOnlyList<string> DropInPaths { get; init; } = [];
 
