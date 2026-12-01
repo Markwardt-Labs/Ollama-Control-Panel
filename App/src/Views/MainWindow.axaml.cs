@@ -3,12 +3,12 @@ namespace Markwardt.OllamaControlPanel.Views;
 /// <summary>The main window, whose top bar stands in for the title bar.</summary>
 internal sealed partial class MainWindow : Window
 {
-    private readonly double dragThreshold = 4;
-    private PointerPressedEventArgs? press;
-
     /// <summary>Initializes a new instance of the <see cref="MainWindow"/> class.</summary>
     public MainWindow()
         => InitializeComponent();
+
+    private readonly double dragThreshold = 4;
+    private PointerPressedEventArgs? press;
 
     /// <inheritdoc />
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -35,7 +35,7 @@ internal sealed partial class MainWindow : Window
     private void OnTopBarPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         press = null;
-        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || (e.Source as Visual)?.FindAncestorOfType<Button>(true) is not null)
+        if (!e.GetCurrentPoint(this).Properties.IsLeftButtonPressed || IsOverButton(e))
         {
             return;
         }
@@ -65,6 +65,10 @@ internal sealed partial class MainWindow : Window
             press = null;
         }
     }
+
+    // A press on a disabled button is reported with the bar as its source, so the position decides.
+    private bool IsOverButton(PointerEventArgs e)
+        => TopBar.GetVisualDescendants().OfType<Button>().Any(button => button.IsEffectivelyVisible && new Rect(button.Bounds.Size).Contains(e.GetPosition(button)));
 
     private void OnTopBarPointerReleased(object? sender, PointerReleasedEventArgs e)
         => press = null;

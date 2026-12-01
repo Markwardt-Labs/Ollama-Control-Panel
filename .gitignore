@@ -31,5 +31,4 @@ artifacts/
 .DS_Store
 Thumbs.db
 
-# Local publish output
 publish/

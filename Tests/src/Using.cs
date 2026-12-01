@@ -1,11 +1,14 @@
 global using System.Net;
 global using System.Text;
+global using System.Text.Json;
 global using Avalonia;
 global using Avalonia.Controls;
 global using Avalonia.Headless;
 global using Avalonia.Headless.XUnit;
+global using Avalonia.Input;
 global using Avalonia.Threading;
 global using Avalonia.VisualTree;
+global using CommunityToolkit.Mvvm.Input;
 global using Markwardt.OllamaControlPanel.Models;
 global using Markwardt.OllamaControlPanel.Services;
 global using Markwardt.OllamaControlPanel.ViewModels;

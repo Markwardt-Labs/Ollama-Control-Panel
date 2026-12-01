@@ -22,7 +22,8 @@ Third-party license notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES
 
 - A Debian-based Linux distribution with systemd, x86-64 or ARM64, running a desktop session (X11,
   or Wayland with XWayland). No separate .NET runtime install is needed.
-- The usual desktop libraries: `libx11-6`, `libice6`, `libsm6` and `libfontconfig1`.
+- The X11 and font libraries the window loads, which any desktop install has:
+  `sudo apt install libx11-6 libxcursor1 libxext6 libxfixes3 libxi6 libxrandr2 libice6 libsm6 libfontconfig1`.
 - Ollama installed as a systemd service, as its official Linux installer does.
 - For starting, stopping and applying settings: `pkexec` and a running polkit authentication agent,
   which desktop environments provide.

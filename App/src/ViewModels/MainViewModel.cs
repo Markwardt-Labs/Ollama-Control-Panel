@@ -13,10 +13,12 @@ internal sealed partial class MainViewModel : ObservableObject
     /// <param name="settings">The service settings section.</param>
     /// <param name="logs">The journal section.</param>
     /// <param name="preferences">The preferences section.</param>
-    public MainViewModel(IPreferencesStore store, IServerAddress address, StatusViewModel status, ServiceViewModel service, ModelsViewModel models, RunningViewModel running, SettingsViewModel settings, LogsViewModel logs, PreferencesViewModel preferences)
+    /// <param name="pollInterval">The time between updates of live information; three seconds if omitted.</param>
+    public MainViewModel(IPreferencesStore store, IServerAddress address, StatusViewModel status, ServiceViewModel service, ModelsViewModel models, RunningViewModel running, SettingsViewModel settings, LogsViewModel logs, PreferencesViewModel preferences, TimeSpan? pollInterval = null)
     {
         this.store = store;
         this.address = address;
+        this.pollInterval = pollInterval ?? TimeSpan.FromSeconds(3);
         Status = status;
         Service = service;
         Models = models;
@@ -38,7 +40,7 @@ internal sealed partial class MainViewModel : ObservableObject
 
     private readonly IPreferencesStore store;
     private readonly IServerAddress address;
-    private readonly TimeSpan pollInterval = TimeSpan.FromSeconds(3);
+    private readonly TimeSpan pollInterval;
     private bool wasReachable;
     private string? serviceHost;
 
@@ -106,18 +108,18 @@ internal sealed partial class MainViewModel : ObservableObject
         }
     }
 
-    /// <summary>Polls repeatedly until cancelled.</summary>
+    /// <summary>Polls repeatedly until cancelled, reporting an unexpected failure and carrying on.</summary>
     /// <param name="cancellation">Stops the polling.</param>
     /// <returns>A task that ends when cancelled.</returns>
     public async Task Run(CancellationToken cancellation = default)
     {
         try
         {
-            await Initialize(cancellation);
+            await Report(() => Initialize(cancellation));
             using PeriodicTimer timer = new(pollInterval);
             while (await timer.WaitForNextTickAsync(cancellation))
             {
-                await Poll(cancellation);
+                await Report(() => Poll(cancellation));
             }
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -130,6 +132,18 @@ internal sealed partial class MainViewModel : ObservableObject
         if (value)
         {
             _ = Logs.Refresh();
+        }
+    }
+
+    private async Task Report(Func<Task> work)
+    {
+        try
+        {
+            await work();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            Status.ReportError($"Unexpected error: {exception.Message}");
         }
     }
 

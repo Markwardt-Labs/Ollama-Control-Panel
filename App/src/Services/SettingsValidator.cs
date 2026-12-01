@@ -24,9 +24,9 @@ internal sealed partial class SettingsValidator(ISettingCatalog catalog) : ISett
     [GeneratedRegex(@"\A/(.+)/[gimuy]?\z")]
     private static partial Regex RegexOrigin();
 
-    private readonly HashSet<string> numbers = ["OLLAMA_CONTEXT_LENGTH", "OLLAMA_MAX_LOADED_MODELS", "OLLAMA_NUM_PARALLEL", "OLLAMA_MAX_QUEUE", "OLLAMA_GPU_OVERHEAD"];
+    private readonly HashSet<string> numbers = ["OLLAMA_CONTEXT_LENGTH", "OLLAMA_MAX_LOADED_MODELS", "OLLAMA_NUM_PARALLEL", "OLLAMA_MAX_QUEUE", "OLLAMA_GPU_OVERHEAD", "OLLAMA_MAX_TRANSFER_STREAMS"];
 
-    private readonly HashSet<string> switches = ["OLLAMA_FLASH_ATTENTION", "OLLAMA_SCHED_SPREAD", "OLLAMA_NOPRUNE", "OLLAMA_NO_CLOUD"];
+    private readonly HashSet<string> switches = ["OLLAMA_FLASH_ATTENTION", "OLLAMA_SCHED_SPREAD", "OLLAMA_NOPRUNE", "OLLAMA_NO_CLOUD", "OLLAMA_IGPU_ENABLE"];
 
     private readonly HashSet<string> durations = ["OLLAMA_KEEP_ALIVE", "OLLAMA_LOAD_TIMEOUT"];
 
@@ -161,7 +161,7 @@ internal sealed partial class SettingsValidator(ISettingCatalog catalog) : ISett
         }
 
         (string host, string? portText) = SplitHost(authority);
-        if (host.Contains(':') && !System.Net.IPAddress.TryParse(host, out _))
+        if (host.Any(character => character is '[' or ']') || (host.Contains(':') && !System.Net.IPAddress.TryParse(host, out _)))
         {
             return "is not a valid host and port, so Ollama would fail to start. Write IPv6 addresses with a port as [address]:port.";
         }

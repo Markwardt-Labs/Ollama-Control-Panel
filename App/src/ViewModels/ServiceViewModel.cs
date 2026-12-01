@@ -124,20 +124,26 @@ internal sealed partial class ServiceViewModel(IServiceController services, IOll
     private async Task Change(ServiceAction action)
     {
         IsBusy = true;
-        Status.Report($"{action} requested...");
-        await Guard(async () =>
+        try
         {
-            CommandResult result = await services.Execute(action);
-            if (result.IsSuccess)
+            Status.Report($"{action} requested...");
+            await Guard(async () =>
             {
-                Status.Report($"{action} succeeded.");
-            }
-            else
-            {
-                Status.ReportError($"{action} failed: {result.FailureText}");
-            }
-        });
-        await Refresh();
-        IsBusy = false;
+                CommandResult result = await services.Execute(action);
+                if (result.IsSuccess)
+                {
+                    Status.Report($"{action} succeeded.");
+                }
+                else
+                {
+                    Status.ReportError($"{action} failed: {result.FailureText}");
+                }
+            });
+            await Refresh();
+        }
+        finally
+        {
+            IsBusy = false;
+        }
     }
 }

@@ -18,6 +18,8 @@ by `MainViewModel`.
    `127.0.0.1:11434`.
 3. Every few seconds it polls the service state and the server. Loaded models are re-read while the
    server answers, installed models when it becomes reachable, and the journal while it is on screen.
-4. User actions call a service, report to the status bar and refresh what they changed. Service
+4. A failure nobody anticipated while updating is shown in the status bar and the next update runs
+   as usual, rather than ending the app.
+5. User actions call a service, report to the status bar and refresh what they changed. Service
    settings are only re-read after an apply, a preferences save or on request, so polling never
    overwrites unapplied edits.

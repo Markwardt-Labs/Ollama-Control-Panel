@@ -19,7 +19,7 @@ internal sealed class DialogService(Func<Window> owner) : IDialogService
     public async Task<bool> Confirm(string title, string message, CancellationToken cancellation = default)
     {
         ConfirmDialog dialog = new() { Title = title, Message = message };
-        using CancellationTokenRegistration registration = cancellation.Register(() => dialog.Close(false));
+        using CancellationTokenRegistration registration = cancellation.Register(() => Dispatcher.UIThread.Post(() => dialog.Close(false)));
         return await dialog.ShowDialog<bool>(owner());
     }
 }

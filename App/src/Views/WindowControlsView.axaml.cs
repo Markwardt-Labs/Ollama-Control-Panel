@@ -3,8 +3,6 @@ namespace Markwardt.OllamaControlPanel.Views;
 /// <summary>The minimize, maximize or restore, and close buttons of a window that has no title bar of its own.</summary>
 internal sealed partial class WindowControlsView : UserControl
 {
-    private Window? subscribed;
-
     /// <summary>Initializes a new instance of the <see cref="WindowControlsView"/> class.</summary>
     public WindowControlsView()
     {
@@ -12,6 +10,8 @@ internal sealed partial class WindowControlsView : UserControl
         AttachedToVisualTree += (_, _) => Subscribe(TopLevel.GetTopLevel(this) as Window);
         DetachedFromVisualTree += (_, _) => Subscribe(null);
     }
+
+    private Window? subscribed;
 
     private void Subscribe(Window? window)
     {
@@ -43,12 +43,7 @@ internal sealed partial class WindowControlsView : UserControl
     }
 
     private void OnMinimize(object? sender, RoutedEventArgs e)
-    {
-        if (subscribed is not null)
-        {
-            subscribed.WindowState = WindowState.Minimized;
-        }
-    }
+        => subscribed?.WindowState = WindowState.Minimized;
 
     private void OnMaximizeOrRestore(object? sender, RoutedEventArgs e)
         => subscribed?.ToggleMaximized();

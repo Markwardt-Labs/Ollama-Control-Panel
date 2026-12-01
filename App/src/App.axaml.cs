@@ -20,6 +20,7 @@ internal sealed class App : Application
             desktop.Exit += (_, _) =>
             {
                 shutdown.Cancel();
+                shutdown.Dispose();
                 http.Dispose();
             };
             desktop.MainWindow = window;

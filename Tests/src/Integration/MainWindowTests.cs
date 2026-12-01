@@ -13,6 +13,7 @@ public sealed class MainWindowTests
 
         Mock<IServiceController> services = new();
         services.Setup(controller => controller.GetStatus(It.IsAny<CancellationToken>())).ReturnsAsync(new ServiceStatus { LoadState = "loaded", ActiveState = "active", SubState = "running", UnitFileState = "enabled" });
+        services.Setup(controller => controller.Execute(It.IsAny<ServiceAction>(), It.IsAny<CancellationToken>())).ReturnsAsync(new CommandResult { ExitCode = 0 });
         services.Setup(controller => controller.ReadLogs(It.IsAny<int>(), It.IsAny<CancellationToken>())).ReturnsAsync(string.Join('\n', Enumerable.Range(1, 300).Select(line => $"log line {line}")));
 
         Mock<IConfigurationStore> configuration = new();
@@ -79,6 +80,82 @@ public sealed class MainWindowTests
     {
         button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
         Dispatcher.UIThread.RunJobs();
+    }
+
+    private void DoubleClick(MainWindow window, Point point)
+    {
+        for (int press = 0; press < 2; press++)
+        {
+            window.MouseDown(point, MouseButton.Left);
+            window.MouseUp(point, MouseButton.Left);
+        }
+
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    private Point Center(MainWindow window, Control control)
+        => control.TranslatePoint(new(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
+
+    /// <summary>A double click on the top bar maximizes and restores the window, as on a title bar.</summary>
+    [AvaloniaFact]
+    public void DoubleClickingTheTopBarTogglesMaximized()
+    {
+        (MainWindow window, MainViewModel _) = CreateWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Border bar = Find<Border>(window, "TopBar");
+        Point empty = bar.TranslatePoint(new(500, bar.Bounds.Height / 2), window)!.Value;
+
+        DoubleClick(window, empty);
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+
+        // Elsewhere, so that this is a new double click and not the third and fourth click of the first.
+        DoubleClick(window, empty - new Point(80, 0));
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        window.Close();
+    }
+
+    /// <summary>Double clicking a button of the top bar never maximizes the window, whether or not the button is enabled.</summary>
+    [AvaloniaFact]
+    public async Task DoubleClickingATopBarButtonLeavesTheWindowAlone()
+    {
+        (MainWindow window, MainViewModel viewModel) = CreateWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Button disabled = Find<Button>(window, "RestartButton");
+        Assert.False(disabled.IsEffectivelyEnabled);
+
+        DoubleClick(window, Center(window, disabled));
+        Assert.Equal(WindowState.Normal, window.WindowState);
+
+        await viewModel.Initialize(TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+        Button enabled = Find<Button>(window, "StopButton");
+        Assert.True(enabled.IsEffectivelyEnabled);
+        DoubleClick(window, Center(window, enabled) + new Point(0, 1));
+
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        window.Close();
+    }
+
+    /// <summary>A single press and a small movement on the top bar leaves the window alone; only real travel starts a move.</summary>
+    [AvaloniaFact]
+    public void PressingTheTopBarDoesNotMaximize()
+    {
+        (MainWindow window, MainViewModel _) = CreateWindow();
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Border bar = Find<Border>(window, "TopBar");
+        Point start = bar.TranslatePoint(new(500, bar.Bounds.Height / 2), window)!.Value;
+
+        window.MouseDown(start, MouseButton.Left);
+        window.MouseMove(start + new Point(2, 1));
+        window.MouseMove(start + new Point(40, 20));
+        window.MouseUp(start + new Point(40, 20), MouseButton.Left);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        window.Close();
     }
 
     /// <summary>The window draws its own title bar, so its buttons must do what a title bar's would.</summary>

@@ -115,6 +115,42 @@ public sealed class OllamaClientTests
         Assert.Equal("model 'x' not found", exception.Message);
     }
 
+    /// <summary>A reply that is not the usual JSON error still says what the server answered.</summary>
+    [Fact]
+    public async Task FailureWithoutJsonShowsStatusAndBody()
+    {
+        (OllamaClient client, _) = Create("<html>Bad gateway</html>", HttpStatusCode.BadGateway);
+
+        OllamaException exception = await Assert.ThrowsAsync<OllamaException>(() => client.ListModels(TestContext.Current.CancellationToken));
+
+        Assert.Equal("The server answered 502: <html>Bad gateway</html>", exception.Message);
+    }
+
+    /// <summary>A server that accepts the connection but never answers is reported, rather than waited for.</summary>
+    /// <param name="request">Which kind of quick request.</param>
+    [Theory]
+    [InlineData("query")]
+    [InlineData("command")]
+    public async Task SilentServerIsReported(string request)
+    {
+        HangingHttpHandler handler = new();
+        OllamaClient client = new(new HttpClient(handler), new ServerAddress(null), TimeSpan.FromMilliseconds(50));
+
+        OllamaException exception = await Assert.ThrowsAsync<OllamaException>(() => request == "query" ? client.GetVersion(TestContext.Current.CancellationToken) : client.Delete("a", TestContext.Current.CancellationToken));
+
+        Assert.Contains("did not answer", exception.Message);
+    }
+
+    /// <summary>When the caller cancels, that is not mistaken for a silent server.</summary>
+    [Fact]
+    public async Task CallerCancellationIsNotATimeout()
+    {
+        OllamaClient client = new(new HttpClient(new HangingHttpHandler()), new ServerAddress(null), TimeSpan.FromSeconds(30));
+        using CancellationTokenSource cancellation = new(TimeSpan.FromMilliseconds(50));
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => client.GetVersion(cancellation.Token));
+    }
+
     /// <summary>A download reports each line and succeeds on the final status.</summary>
     [Fact]
     public async Task PullStreamsProgress()

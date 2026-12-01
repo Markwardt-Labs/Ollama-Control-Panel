@@ -61,9 +61,10 @@ internal interface IOllamaClient
 /// <inheritdoc cref="IOllamaClient"/>
 /// <param name="http">The HTTP client, which must not impose its own timeout because loads and downloads are long.</param>
 /// <param name="address">Supplies the server address.</param>
-internal sealed class OllamaClient(HttpClient http, IServerAddress address) : IOllamaClient
+/// <param name="quickTimeout">How long the requests that should be quick may take; fifteen seconds if omitted.</param>
+internal sealed class OllamaClient(HttpClient http, IServerAddress address, TimeSpan? quickTimeout = null) : IOllamaClient
 {
-    private readonly TimeSpan quickTimeout = TimeSpan.FromSeconds(15);
+    private readonly TimeSpan quickLimit = quickTimeout ?? TimeSpan.FromSeconds(15);
 
     private readonly JsonSerializerOptions options = new(JsonSerializerDefaults.Web)
     {
@@ -154,27 +155,32 @@ internal sealed class OllamaClient(HttpClient http, IServerAddress address) : IO
         => await Execute(HttpMethod.Delete, "api/delete", new { model }, cancellation);
 
     private async Task<T> Query<T>(HttpMethod method, string path, object? body = null, CancellationToken cancellation = default)
-    {
-        using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(quickTimeout);
-        try
-        {
-            using HttpResponseMessage response = await Send(method, path, body, cancellation: timeout.Token);
-            return await response.Content.ReadFromJsonAsync<T>(options, timeout.Token) ?? throw new OllamaException($"The server sent an empty reply to {path}.");
-        }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
-        {
-            throw new OllamaException($"The server did not answer {path} in time.");
-        }
-    }
+        => await Quick(
+            path,
+            async token =>
+            {
+                using HttpResponseMessage response = await Send(method, path, body, cancellation: token);
+                return await response.Content.ReadFromJsonAsync<T>(options, token) ?? throw new OllamaException($"The server sent an empty reply to {path}.");
+            },
+            cancellation);
 
     private async Task Execute(HttpMethod method, string path, object body, CancellationToken cancellation = default)
+        => await Quick(
+            path,
+            async token =>
+            {
+                using HttpResponseMessage response = await Send(method, path, body, cancellation: token);
+                return true;
+            },
+            cancellation);
+
+    private async Task<T> Quick<T>(string path, Func<CancellationToken, Task<T>> request, CancellationToken cancellation = default)
     {
         using CancellationTokenSource timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(quickTimeout);
+        timeout.CancelAfter(quickLimit);
         try
         {
-            using HttpResponseMessage response = await Send(method, path, body, cancellation: timeout.Token);
+            return await request(timeout.Token);
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {

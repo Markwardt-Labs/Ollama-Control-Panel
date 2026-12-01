@@ -27,6 +27,8 @@ internal sealed class SettingCatalog : ISettingCatalog
         new() { Name = "OLLAMA_SCHED_SPREAD", Title = "Spread across GPUs", Description = "Always split a model across all GPUs.", DefaultText = "off", Choices = ["1", "0"] },
         new() { Name = "OLLAMA_GPU_OVERHEAD", Title = "Reserved GPU memory", Description = "Bytes of memory to leave free on each GPU.", DefaultText = "0" },
         new() { Name = "OLLAMA_LLM_LIBRARY", Title = "Compute library", Description = "Forces a compute library instead of autodetecting one.", DefaultText = "autodetect" },
+        new() { Name = "OLLAMA_IGPU_ENABLE", Title = "Integrated GPUs", Description = "Lets Ollama use the GPU built into the processor, which shares system memory with the processor.", DefaultText = "off", Choices = ["1", "0"] },
+        new() { Name = "OLLAMA_MAX_TRANSFER_STREAMS", Title = "Parallel transfers", Description = "How many transfers run at once while downloading or uploading safetensors models. It has no effect on GGUF models.", DefaultText = "4" },
         new() { Name = "OLLAMA_NO_CLOUD", Title = "Disable cloud", Description = "Turns off remote inference and web search.", DefaultText = "off", Choices = ["1", "0"] },
         new() { Name = "OLLAMA_NOPRUNE", Title = "Keep unused blobs", Description = "Skips removal of unused model files at startup.", DefaultText = "off", Choices = ["1", "0"] },
         new() { Name = "OLLAMA_DEBUG", Title = "Debug logging", Description = "Writes verbose logs to the journal.", DefaultText = "off", Choices = ["1", "0"] },

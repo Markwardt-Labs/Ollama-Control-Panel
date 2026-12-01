@@ -74,6 +74,72 @@ public sealed class ConfigurationStoreTests : IDisposable
         Assert.True(configuration.CanApply);
     }
 
+    /// <summary>Files that load other files, or remove variables, cannot be evaluated and are flagged.</summary>
+    [Fact]
+    public async Task ReadWarnsAboutWhatItCannotEvaluate()
+    {
+        string first = WriteUnit("ollama.service.d/a.conf", "[Service]\nUnsetEnvironment=OLLAMA_DEBUG\n");
+        string second = WriteUnit("ollama.service.d/b.conf", "[Service]\nEnvironmentFile=/etc/ollama.env\n");
+
+        ServiceConfiguration configuration = await Create(first, second).Read(TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, configuration.Warnings.Count);
+        Assert.Contains(configuration.Warnings, warning => warning.Contains("UnsetEnvironment=OLLAMA_DEBUG"));
+        Assert.Contains(configuration.Warnings, warning => warning.Contains("/etc/ollama.env"));
+    }
+
+    /// <summary>An empty assignment clears what earlier files set, as systemd does.</summary>
+    [Fact]
+    public async Task ReadHonorsAnEmptyEnvironmentAssignment()
+    {
+        string first = WriteUnit("ollama.service.d/a.conf", "[Service]\nEnvironment=\"A=1\" \"B=2\"\n");
+        string second = WriteUnit("ollama.service.d/b.conf", "[Service]\nEnvironment=\nEnvironment=\"B=3\"\n");
+
+        ServiceConfiguration configuration = await Create(first, second).Read(TestContext.Current.CancellationToken);
+
+        Assert.False(configuration.Inherited.ContainsKey("A"));
+        Assert.Equal("3", configuration.Inherited["B"].Value);
+    }
+
+    /// <summary>A service that is not installed cannot be configured, and the reason is given.</summary>
+    [Fact]
+    public async Task ReadRefusesAServiceThatIsNotInstalled()
+    {
+        ConfigurationStore store = Create();
+        services.Setup(controller => controller.GetStatus(It.IsAny<CancellationToken>()))
+            .ReturnsAsync(new ServiceStatus { LoadState = "not-found", ActiveState = "inactive" });
+
+        ServiceConfiguration configuration = await store.Read(TestContext.Current.CancellationToken);
+
+        Assert.False(configuration.CanApply);
+        Assert.Contains("is not installed", Assert.Single(configuration.Warnings));
+    }
+
+    /// <summary>A unit file that cannot be read is flagged instead of silently treated as empty.</summary>
+    [Fact]
+    public async Task ReadFlagsAnUnreadableFile()
+    {
+        Assert.SkipWhen(Environment.IsPrivilegedProcess, "Root can read any file.");
+        string locked = WriteUnit("ollama.service.d/a.conf", "[Service]\nEnvironment=A=1\n");
+        File.SetUnixFileMode(locked, UnixFileMode.None);
+
+        ServiceConfiguration configuration = await Create(locked).Read(TestContext.Current.CancellationToken);
+
+        Assert.Contains("Could not read", Assert.Single(configuration.Warnings));
+        Assert.False(configuration.Inherited.ContainsKey("A"));
+    }
+
+    /// <summary>A kernel setting that cannot be read or understood falls back to the usual first unprivileged port.</summary>
+    [Fact]
+    public async Task ReadFallsBackWhenPortSettingIsUnreadable()
+    {
+        WriteUnit("port-start", "not a number");
+
+        ServiceConfiguration configuration = await Create().Read(TestContext.Current.CancellationToken);
+
+        Assert.Equal(1024, configuration.FirstUnprivilegedPort);
+    }
+
     /// <summary>The script writes the drop-in, keeps a backup, reloads systemd and restarts only when asked.</summary>
     [Fact]
     public async Task ApplyWritesBacksUpAndReloads()
