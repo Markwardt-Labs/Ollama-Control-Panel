@@ -223,6 +223,23 @@ public sealed class ViewModelTests
         Assert.Equal("keep", setting.Value);
     }
 
+    /// <summary>Only fields this application sets are marked as changed.</summary>
+    [Fact]
+    public void SettingIsModifiedWhenItHasValue()
+    {
+        SettingViewModel setting = new(new() { Name = "A", Title = "A", Description = "A", DefaultText = "A" });
+        List<string?> changed = [];
+        setting.PropertyChanged += (_, change) => changed.Add(change.PropertyName);
+
+        Assert.False(setting.IsModified);
+        setting.Value = " ";
+        Assert.False(setting.IsModified);
+        setting.Value = "1";
+
+        Assert.True(setting.IsModified);
+        Assert.Contains(nameof(SettingViewModel.IsModified), changed);
+    }
+
     /// <summary>Service buttons follow the service state.</summary>
     [Fact]
     public async Task ServiceCommandsFollowState()

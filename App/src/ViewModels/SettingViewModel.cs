@@ -15,8 +15,11 @@ internal sealed partial class SettingViewModel(SettingDefinition definition) : O
 
     /// <summary>The value to set, or empty to leave the setting to other files or the Ollama default.</summary>
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(SelectedChoice))]
+    [NotifyPropertyChangedFor(nameof(SelectedChoice), nameof(IsModified))]
     public partial string? Value { get; set; } = string.Empty;
+
+    /// <summary>Whether this application sets the value.</summary>
+    public bool IsModified => !string.IsNullOrWhiteSpace(Value);
 
     /// <summary>What applies while <see cref="Value"/> is empty.</summary>
     [ObservableProperty]

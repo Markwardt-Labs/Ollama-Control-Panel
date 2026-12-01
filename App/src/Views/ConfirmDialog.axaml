@@ -2,14 +2,23 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         x:Class="Markwardt.OllamaControlPanel.Views.ConfirmDialog"
         Width="560" SizeToContent="Height" CanResize="False"
+        WindowDecorations="None"
+        ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
-  <DockPanel Margin="18">
-    <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right" Margin="0,18,0,0">
-      <Button Name="CancelButton" Content="Cancel" IsCancel="True" Click="OnCancel" />
-      <Button Name="ConfirmButton" Content="Confirm" Classes="accent" Click="OnConfirm" />
-    </StackPanel>
-    <ScrollViewer MaxHeight="420">
-      <SelectableTextBlock Name="MessageText" TextWrapping="Wrap" />
-    </ScrollViewer>
-  </DockPanel>
+  <Border BorderBrush="{DynamicResource CardHover}" BorderThickness="1">
+    <DockPanel>
+      <Border DockPanel.Dock="Top" Classes="topbar" Padding="20,0" MinHeight="36">
+        <TextBlock Text="{Binding $parent[Window].Title}" FontWeight="SemiBold" VerticalAlignment="Center" />
+      </Border>
+      <Border DockPanel.Dock="Bottom" Classes="actionbar">
+        <StackPanel Orientation="Horizontal" Spacing="8" HorizontalAlignment="Right">
+          <Button Name="CancelButton" Content="Cancel" IsCancel="True" Click="OnCancel" MinWidth="80" HorizontalContentAlignment="Center" />
+          <Button Name="ConfirmButton" Classes="primary" Content="Confirm" Click="OnConfirm" MinWidth="80" HorizontalContentAlignment="Center" />
+        </StackPanel>
+      </Border>
+      <ScrollViewer MaxHeight="420">
+        <SelectableTextBlock Name="MessageText" TextWrapping="Wrap" Margin="20,18" />
+      </ScrollViewer>
+    </DockPanel>
+  </Border>
 </Window>

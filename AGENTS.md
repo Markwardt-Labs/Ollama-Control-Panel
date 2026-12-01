@@ -50,4 +50,5 @@
 - Run external programs only through `ICommandRunner`, which searches `PATH` alone.
 - Tests and manual verification never start, stop, restart or reconfigure a real Ollama service, and never load, pull or delete models on a real server: use mocks, a temporary unit directory, and stand-in `systemctl`/`pkexec` programs.
 - View models, views, `App`, `Program`, exceptions and the stateless helpers (`SystemdUnit`, `UnitName`, `ByteSize`) are exempt from the interface-per-class rule, and those helpers may be static.
+- The UI follows VS Code as the author's Auto Remote and Bundler apps do (dark Dark+ palette, activity bar, no system title bar, 2px corners, line icons, uppercase section headers). Take colors, icons and shared styles from `App.axaml` rather than writing them in views (the title bar buttons' own hover colors excepted); never put a plain `Tag` condition on a type that carries other tags, since Avalonia evaluates it on every instance of that type.
 - For UI changes, also run the headless window tests, which save screenshots when `OCP_CAPTURE_DIR` is set.

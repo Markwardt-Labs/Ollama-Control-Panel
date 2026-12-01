@@ -4,19 +4,24 @@
              x:Class="Markwardt.OllamaControlPanel.Views.RunningView"
              x:DataType="vm:RunningViewModel"
              Name="Root">
-  <DockPanel Margin="6">
-    <Button DockPanel.Dock="Bottom" Content="Unload all" Command="{Binding UnloadAllCommand}" IsEnabled="{Binding !IsEmpty}" Margin="0,6,0,0" />
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="sectionbar">
+      <Grid ColumnDefinitions="*,Auto">
+        <TextBlock Classes="header" Text="LOADED MODELS" />
+        <Button Grid.Column="1" Content="Unload all" Command="{Binding UnloadAllCommand}" IsEnabled="{Binding !IsEmpty}" VerticalAlignment="Center" />
+      </Grid>
+    </Border>
     <Panel>
-      <TextBlock Text="No models are loaded." IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" Opacity="0.6" />
+      <TextBlock Classes="muted" Text="No models are loaded." IsVisible="{Binding IsEmpty}" HorizontalAlignment="Center" VerticalAlignment="Center" />
       <ScrollViewer>
-        <ItemsControl ItemsSource="{Binding Models}">
+        <ItemsControl ItemsSource="{Binding Models}" Margin="16,12">
           <ItemsControl.ItemTemplate>
             <DataTemplate x:DataType="vm:RunningModelViewModel">
-              <Border Padding="10" Margin="0,0,0,6" BorderThickness="1" BorderBrush="#40808080" CornerRadius="6">
-                <Grid ColumnDefinitions="*,Auto">
-                  <StackPanel>
-                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock Text="{Binding Summary}" />
+              <Border Classes="card">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="12">
+                  <StackPanel Spacing="3">
+                    <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Summary}" TextWrapping="Wrap" />
                     <TextBlock Classes="hint" Text="{Binding ExpiryText}" />
                   </StackPanel>
                   <Button Grid.Column="1" Content="Unload" VerticalAlignment="Center"

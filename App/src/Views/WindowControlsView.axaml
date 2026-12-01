@@ -1,0 +1,45 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Markwardt.OllamaControlPanel.Views.WindowControlsView">
+  <UserControl.Styles>
+    <Style Selector="Button.windowButton">
+      <Setter Property="Width" Value="46" />
+      <Setter Property="MinHeight" Value="0" />
+      <Setter Property="Padding" Value="0" />
+      <Setter Property="CornerRadius" Value="0" />
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="VerticalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Center" />
+      <Setter Property="VerticalContentAlignment" Value="Center" />
+    </Style>
+    <Style Selector="Button.windowButton:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#26FFFFFF" />
+    </Style>
+    <Style Selector="Button.windowButton.close:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+      <Setter Property="Background" Value="#C42B1C" />
+    </Style>
+    <Style Selector="Button.windowButton Path">
+      <Setter Property="Stroke" Value="{DynamicResource Text}" />
+      <Setter Property="StrokeThickness" Value="1.2" />
+      <Setter Property="Stretch" Value="Uniform" />
+    </Style>
+    <Style Selector="Button.windowButton.close:pointerover Path">
+      <Setter Property="Stroke" Value="White" />
+    </Style>
+  </UserControl.Styles>
+  <StackPanel Orientation="Horizontal">
+    <Button Name="MinimizeButton" Classes="windowButton" ToolTip.Tip="Minimize" AutomationProperties.Name="Minimize" Click="OnMinimize">
+      <Path Data="M1,1 M13,13 M1,7 L13,7" Width="10" Height="10" />
+    </Button>
+    <Button Name="MaximizeButton" Classes="windowButton" ToolTip.Tip="Maximize" AutomationProperties.Name="Maximize" Click="OnMaximizeOrRestore">
+      <Path Data="M1.5,1.5 L12.5,1.5 L12.5,12.5 L1.5,12.5 Z" Width="10" Height="10" />
+    </Button>
+    <Button Name="RestoreButton" Classes="windowButton" ToolTip.Tip="Restore" AutomationProperties.Name="Restore" Click="OnMaximizeOrRestore" IsVisible="False">
+      <Path Data="M4,1.5 L12.5,1.5 L12.5,10 L10,10 M1.5,4 L10,4 L10,12.5 L1.5,12.5 Z" Width="10" Height="10" />
+    </Button>
+    <Button Name="CloseButton" Classes="windowButton close" ToolTip.Tip="Close" AutomationProperties.Name="Close" Click="OnClose">
+      <Path Data="M1,1 L13,13 M13,1 L1,13" Width="10" Height="10" />
+    </Button>
+  </StackPanel>
+</UserControl>

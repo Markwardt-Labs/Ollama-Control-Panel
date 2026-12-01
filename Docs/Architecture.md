@@ -3,6 +3,20 @@
 This document explains the high-level design decisions behind the app - *why* it's built the way it
 is, not the class-by-class mechanics of *how*.
 
+## VS Code styling and an own title bar
+
+The app looks like the author's other desktop tools, which follow VS Code: dark only, the Dark+
+colors, compact controls, an activity bar for navigation and a status bar that turns blue while
+working and red after a failure. It does not follow the desktop's light or dark preference, which
+keeps one palette to design and check.
+
+The system title bar is replaced by the service bar, which saves height and avoids a light frame
+around a dark window. The app therefore provides what the title bar and frame did: window buttons,
+moving, double click to maximize and resize edges. It draws no system decorations at all, because
+the bordered variant surrounds the window with a resize margin that rendered as a solid black band in
+testing. Moving starts only once the pointer travels, since starting on the press lost double clicks
+under Openbox.
+
 ## Unprivileged GUI, elevation per action
 
 Running a whole GUI as root exposes every library in it to root, and often fails to reach the

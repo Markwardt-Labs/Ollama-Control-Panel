@@ -30,6 +30,10 @@ internal sealed partial class MainViewModel : ObservableObject
             Connect();
         };
         preferences.Saved += async (_, _) => await Reconnect();
+        foreach (INotifyPropertyChanged source in new INotifyPropertyChanged[] { service, models.LoadCommand, models.PullCommand, settings.ApplyCommand })
+        {
+            source.PropertyChanged += (_, _) => OnPropertyChanged(nameof(IsWorking));
+        }
     }
 
     private readonly IPreferencesStore store;
@@ -58,6 +62,9 @@ internal sealed partial class MainViewModel : ObservableObject
 
     /// <summary>The preferences section.</summary>
     public PreferencesViewModel Preferences { get; }
+
+    /// <summary>Whether a change that the user asked for is still in progress.</summary>
+    public bool IsWorking => Service.IsBusy || Models.LoadCommand.IsRunning || Models.PullCommand.IsRunning || Settings.ApplyCommand.IsRunning;
 
     /// <summary>Whether the journal is on screen, which is the only time it is worth re-reading.</summary>
     [ObservableProperty]

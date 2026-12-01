@@ -75,6 +75,126 @@ public sealed class MainWindowTests
         window.Close();
     }
 
+    private void Click(Button button)
+    {
+        button.RaiseEvent(new Avalonia.Interactivity.RoutedEventArgs(Button.ClickEvent));
+        Dispatcher.UIThread.RunJobs();
+    }
+
+    /// <summary>The window draws its own title bar, so its buttons must do what a title bar's would.</summary>
+    [AvaloniaFact]
+    public void WindowControlsReplaceTitleBar()
+    {
+        (MainWindow window, MainViewModel _) = CreateWindow();
+        bool closed = false;
+        window.Closed += (_, _) => closed = true;
+        window.Show();
+        Dispatcher.UIThread.RunJobs();
+        Assert.Equal(WindowDecorations.None, window.WindowDecorations);
+        Panel grips = Find<Panel>(window, "ResizeGrips");
+        Assert.Equal(
+            Enum.GetValues<WindowEdge>().Order(),
+            grips.Children.Select(grip => (WindowEdge)((Control)grip).Tag!).Order());
+
+        Click(Find<Button>(window, "MaximizeButton"));
+        Assert.Equal(WindowState.Maximized, window.WindowState);
+        Assert.False(Find<Button>(window, "MaximizeButton").IsVisible);
+        Assert.False(grips.IsVisible);
+        Click(Find<Button>(window, "RestoreButton"));
+        Assert.Equal(WindowState.Normal, window.WindowState);
+        Assert.True(Find<Button>(window, "MaximizeButton").IsVisible);
+        Assert.True(grips.IsVisible);
+        Click(Find<Button>(window, "MinimizeButton"));
+        Assert.Equal(WindowState.Minimized, window.WindowState);
+        Click(Find<Button>(window, "CloseButton"));
+        Assert.True(closed);
+    }
+
+    /// <summary>The status bar is grey while idle, marks work in progress and turns red after a failure.</summary>
+    [AvaloniaFact]
+    public async Task StatusBarAndBadgeFollowState()
+    {
+        (MainWindow window, MainViewModel viewModel) = CreateWindow();
+        window.Show();
+        await viewModel.Initialize(TestContext.Current.CancellationToken);
+        Dispatcher.UIThread.RunJobs();
+        Border bar = Find<Border>(window, "StatusBar");
+        Assert.DoesNotContain("working", bar.Classes);
+        Assert.DoesNotContain("error", bar.Classes);
+        Assert.True(Find<Border>(window, "LoadedCount").IsVisible);
+
+        viewModel.Service.IsBusy = true;
+        Dispatcher.UIThread.RunJobs();
+        Assert.Contains("working", bar.Classes);
+        Capture(window, "headless-working");
+        viewModel.Service.IsBusy = false;
+        viewModel.Status.ReportError("Apply failed: Job for ollama.service failed because the control process exited with error code.");
+        viewModel.Running.Clear();
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.DoesNotContain("working", bar.Classes);
+        Assert.Contains("error", bar.Classes);
+        Assert.False(Find<Border>(window, "LoadedCount").IsVisible);
+        Capture(window, "headless-error");
+        window.Close();
+    }
+
+    /// <summary>At the smallest window size every section's controls stay inside the window.</summary>
+    [AvaloniaFact]
+    public async Task ControlsFitAtMinimumSize()
+    {
+        (MainWindow window, MainViewModel viewModel) = CreateWindow();
+        window.Width = window.MinWidth;
+        window.Height = window.MinHeight;
+        window.Show();
+        await viewModel.Initialize(TestContext.Current.CancellationToken);
+        viewModel.Models.SelectedModel = viewModel.Models.Models[0];
+        TabControl sections = Find<TabControl>(window, "Sections");
+
+        foreach (int index in new[] { 0, 1, 2, 3, 4 })
+        {
+            sections.SelectedIndex = index;
+            Dispatcher.UIThread.RunJobs();
+            Capture(window, $"minimum-{index}");
+
+            // Controls inside scrolling areas may be off screen; everything pinned to the window may not.
+            foreach (Button button in window.GetVisualDescendants().OfType<Button>().Where(IsPinned))
+            {
+                Point corner = button.TranslatePoint(new(button.Bounds.Width, button.Bounds.Height), window)!.Value;
+                Assert.True(corner.X <= window.MinWidth + 0.5 && corner.Y <= window.MinHeight + 0.5, $"{button.Name ?? button.Content} in section {index} ends at {corner}.");
+            }
+        }
+
+        window.Close();
+    }
+
+    private bool IsPinned(Button button)
+        => button.IsEffectivelyVisible && button.TemplatedParent is null && !button.GetVisualAncestors().OfType<ScrollViewer>().Any();
+
+    /// <summary>The question dialog has the app's own title strip, defaults to Cancel and reports the answer.</summary>
+    /// <param name="button">The button pressed.</param>
+    /// <param name="expected">The answer.</param>
+    [AvaloniaTheory]
+    [InlineData("ConfirmButton", true)]
+    [InlineData("CancelButton", false)]
+    public async Task ConfirmDialogReportsAnswer(string button, bool expected)
+    {
+        (MainWindow window, MainViewModel _) = CreateWindow();
+        window.Show();
+        ConfirmDialog dialog = new() { Title = "Delete model", Message = "Delete llama:3b?" };
+        Task<bool> answer = dialog.ShowDialog<bool>(window);
+        Dispatcher.UIThread.RunJobs();
+
+        Assert.Equal(WindowDecorations.None, dialog.WindowDecorations);
+        Assert.Contains(dialog.GetVisualDescendants().OfType<TextBlock>(), text => text.Text == "Delete model" && text.IsEffectivelyVisible);
+        Assert.True(Find<Button>(dialog, "CancelButton").IsFocused);
+        Capture(dialog, "headless-dialog");
+        Click(Find<Button>(dialog, button));
+
+        Assert.Equal(expected, await answer);
+        window.Close();
+    }
+
     /// <summary>Choosing a broken combination in the dropdowns disables Apply and shows why next to it.</summary>
     [AvaloniaFact]
     public async Task BrokenCombinationShowsReasonAndDisablesApply()

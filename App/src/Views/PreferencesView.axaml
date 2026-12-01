@@ -3,13 +3,20 @@
              xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
              x:Class="Markwardt.OllamaControlPanel.Views.PreferencesView"
              x:DataType="vm:PreferencesViewModel">
-  <StackPanel Margin="6" Spacing="8" MaxWidth="560" HorizontalAlignment="Left" Width="560">
-    <TextBlock Classes="heading" Text="This application" />
-    <TextBlock Text="API address" />
-    <TextBox Text="{Binding ServerUrl}" PlaceholderText="Blank: derived from the service's OLLAMA_HOST" />
-    <TextBlock Text="systemd service name" />
-    <TextBox Text="{Binding ServiceName}" PlaceholderText="ollama" />
-    <TextBlock Classes="hint" Text="Saving reconnects and reloads the service settings, discarding unapplied edits there." />
-    <Button Content="Save" Command="{Binding SaveCommand}" />
-  </StackPanel>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="sectionbar">
+      <TextBlock Classes="header" Text="PREFERENCES" />
+    </Border>
+    <ScrollViewer>
+      <StackPanel Margin="26,16" Spacing="6" Width="520" HorizontalAlignment="Left">
+        <TextBlock Classes="group" Text="This application" Margin="0,0,0,6" />
+        <TextBlock Text="API address" FontWeight="SemiBold" />
+        <TextBox Text="{Binding ServerUrl}" PlaceholderText="Blank: derived from the service's OLLAMA_HOST" />
+        <TextBlock Text="systemd service name" FontWeight="SemiBold" Margin="0,8,0,0" />
+        <TextBox Text="{Binding ServiceName}" PlaceholderText="ollama" />
+        <TextBlock Classes="hint" Text="Saving reconnects and reloads the service settings, discarding unapplied edits there." Margin="0,8,0,4" />
+        <Button Classes="primary" Content="Save" Command="{Binding SaveCommand}" />
+      </StackPanel>
+    </ScrollViewer>
+  </DockPanel>
 </UserControl>

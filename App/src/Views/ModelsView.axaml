@@ -4,55 +4,93 @@
              xmlns:m="clr-namespace:Markwardt.OllamaControlPanel.Models"
              x:Class="Markwardt.OllamaControlPanel.Views.ModelsView"
              x:DataType="vm:ModelsViewModel">
-  <DockPanel Margin="6">
-    <StackPanel DockPanel.Dock="Bottom" Spacing="6" Margin="0,10,0,0">
-      <TextBlock Classes="heading" Text="Download a model" />
-      <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-        <TextBox Name="PullName" Text="{Binding PullName}" PlaceholderText="Model name, such as llama3.2:3b" />
-        <Button Grid.Column="1" Content="Pull" Command="{Binding PullCommand}" />
-        <Button Grid.Column="2" Content="Cancel" Command="{Binding PullCancelCommand}" />
-      </Grid>
-      <ProgressBar Value="{Binding PullPercent}" Maximum="100" IsVisible="{Binding PullCommand.IsRunning}" />
-      <TextBlock Classes="hint" Text="{Binding PullStatus}" />
-    </StackPanel>
-    <Grid ColumnDefinitions="2*,6,3*">
+  <Grid ColumnDefinitions="280,1,*">
+    <Border Classes="panel">
       <DockPanel>
-        <Button DockPanel.Dock="Bottom" Content="Refresh list" Command="{Binding RefreshCommand}" Margin="0,6,0,0" />
+        <Border DockPanel.Dock="Top" Classes="sectionbar" BorderThickness="0">
+          <Grid ColumnDefinitions="*,Auto">
+            <TextBlock Classes="header" Text="INSTALLED MODELS" />
+            <Button Name="RefreshButton" Grid.Column="1" Classes="icon" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh list" AutomationProperties.Name="Refresh list">
+              <Path Classes="lineIcon" Data="{StaticResource RefreshIconGeometry}" Width="14" Height="14" />
+            </Button>
+          </Grid>
+        </Border>
+        <Border DockPanel.Dock="Bottom" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="12,10">
+          <StackPanel Spacing="6">
+            <TextBlock Classes="header" Text="DOWNLOAD A MODEL" />
+            <TextBox Name="PullName" Text="{Binding PullName}" PlaceholderText="Name, such as llama3.2:3b" Background="{DynamicResource Background}" />
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+              <Button Name="PullButton" Classes="primary" Content="Pull" Command="{Binding PullCommand}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Center" />
+              <Button Grid.Column="1" Content="Cancel" Command="{Binding PullCancelCommand}" IsVisible="{Binding PullCommand.IsRunning}" />
+            </Grid>
+            <ProgressBar Value="{Binding PullPercent}" Maximum="100" IsVisible="{Binding PullCommand.IsRunning}" />
+            <TextBlock Classes="hint" Text="{Binding PullStatus}" IsVisible="{Binding PullStatus, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+          </StackPanel>
+        </Border>
         <ListBox Name="ModelList" ItemsSource="{Binding Models}" SelectedItem="{Binding SelectedModel}">
           <ListBox.ItemTemplate>
             <DataTemplate x:DataType="m:OllamaModel">
-              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto">
+              <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ToolTip.Tip="{Binding Name}">
                 <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Column="1" Text="{Binding SizeText}" Margin="8,0,0,0" />
-                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="hint" Text="{Binding Summary}" />
+                <TextBlock Grid.Column="1" Classes="hint" Text="{Binding SizeText}" Margin="8,0,0,0" VerticalAlignment="Center" />
+                <TextBlock Grid.Row="1" Grid.ColumnSpan="2" Classes="hint" Text="{Binding Summary}" TextWrapping="NoWrap" TextTrimming="CharacterEllipsis" FontSize="11" />
               </Grid>
             </DataTemplate>
           </ListBox.ItemTemplate>
         </ListBox>
       </DockPanel>
-      <GridSplitter Grid.Column="1" />
-      <DockPanel Grid.Column="2" Margin="6,0,0,0">
-        <StackPanel DockPanel.Dock="Top" Spacing="8">
-          <TextBlock Classes="heading" Text="{Binding SelectedModel.Name, FallbackValue='Select a model', TargetNullValue='Select a model'}" TextWrapping="Wrap" />
-          <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
-            <TextBox Text="{Binding KeepAlive}" PlaceholderText="Keep alive: 10m, 2h, -1 = always" />
-            <TextBox Grid.Column="1" Text="{Binding ContextLength}" PlaceholderText="Context length (optional)" />
+    </Border>
+    <GridSplitter Grid.Column="1" ResizeDirection="Columns" />
+    <DockPanel Grid.Column="2">
+      <Border DockPanel.Dock="Top" Classes="sectionbar">
+        <StackPanel Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+          <Button Name="LoadButton" Classes="primary" Content="Load" Command="{Binding LoadCommand}" />
+          <Button Content="Cancel load" Command="{Binding LoadCancelCommand}" />
+          <Button Content="Unload" Command="{Binding UnloadCommand}" />
+          <Button Name="DeleteButton" Classes="danger" Content="Delete..." Command="{Binding DeleteCommand}" />
+        </StackPanel>
+      </Border>
+      <ProgressBar DockPanel.Dock="Top" IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
+      <Grid RowDefinitions="Auto,Auto,*">
+        <StackPanel Spacing="8" Margin="20,12,20,12">
+          <TextBlock Classes="title" Text="{Binding SelectedModel.Name, FallbackValue='Select a model', TargetNullValue='Select a model'}" TextWrapping="Wrap" />
+          <ItemsControl ItemsSource="{Binding SelectedModel.Capabilities}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate>
+                <WrapPanel />
+              </ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+              <DataTemplate x:DataType="x:String">
+                <Border Classes="badge" Tag="{Binding}">
+                  <TextBlock Text="{Binding}" />
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+          <!-- A capped star column keeps the form to the left; MaxWidth on a stretched panel would center it. -->
+          <Grid>
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" MaxWidth="560" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <Grid ColumnDefinitions="110,*,Auto" RowDefinitions="Auto,Auto,Auto" RowSpacing="6" ColumnSpacing="6">
+              <TextBlock Classes="muted" Text="Keep alive" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding KeepAlive}" PlaceholderText="10m, 2h, or -1 for always" />
+              <TextBlock Grid.Row="1" Classes="muted" Text="Context length" VerticalAlignment="Center" />
+              <TextBox Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="2" Text="{Binding ContextLength}" PlaceholderText="Server default" />
+              <TextBlock Grid.Row="2" Classes="muted" Text="Copy as" VerticalAlignment="Center" />
+              <TextBox Grid.Row="2" Grid.Column="1" Text="{Binding CopyName}" PlaceholderText="New model name" />
+              <Button Grid.Row="2" Grid.Column="2" Content="Copy" Command="{Binding CopyCommand}" />
+            </Grid>
           </Grid>
           <TextBlock Classes="hint" Text="Blank fields use the server defaults. A later request that asks for a different context length makes Ollama reload the model." />
-          <StackPanel Orientation="Horizontal" Spacing="8">
-            <Button Name="LoadButton" Content="Load" Command="{Binding LoadCommand}" />
-            <Button Content="Cancel load" Command="{Binding LoadCancelCommand}" />
-            <Button Content="Unload" Command="{Binding UnloadCommand}" />
-            <Button Name="DeleteButton" Content="Delete..." Command="{Binding DeleteCommand}" />
-          </StackPanel>
-          <ProgressBar IsIndeterminate="True" IsVisible="{Binding LoadCommand.IsRunning}" />
-          <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-            <TextBox Text="{Binding CopyName}" PlaceholderText="New name for a copy" />
-            <Button Grid.Column="1" Content="Copy" Command="{Binding CopyCommand}" />
-          </Grid>
         </StackPanel>
-        <TextBox Classes="output" Margin="0,8,0,0" Text="{Binding Details, Mode=OneWay}" />
-      </DockPanel>
-    </Grid>
-  </DockPanel>
+        <Border Grid.Row="1" BorderBrush="{DynamicResource Border}" BorderThickness="0,1,0,0" Padding="12,8,12,4">
+          <TextBlock Classes="header" Text="DETAILS" />
+        </Border>
+        <TextBox Grid.Row="2" Classes="output" Text="{Binding Details, Mode=OneWay}" />
+      </Grid>
+    </DockPanel>
+  </Grid>
 </UserControl>

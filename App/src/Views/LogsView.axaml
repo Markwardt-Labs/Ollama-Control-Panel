@@ -3,13 +3,18 @@
              xmlns:vm="clr-namespace:Markwardt.OllamaControlPanel.ViewModels"
              x:Class="Markwardt.OllamaControlPanel.Views.LogsView"
              x:DataType="vm:LogsViewModel">
-  <DockPanel Margin="6">
-    <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Spacing="10" Margin="0,0,0,8">
-      <TextBlock Text="Lines" VerticalAlignment="Center" />
-      <ComboBox ItemsSource="{Binding LineChoices}" SelectedItem="{Binding Lines}" />
-      <CheckBox Content="Auto refresh" IsChecked="{Binding AutoRefresh}" />
-      <Button Content="Refresh" Command="{Binding RefreshCommand}" />
-    </StackPanel>
+  <DockPanel>
+    <Border DockPanel.Dock="Top" Classes="sectionbar">
+      <Grid ColumnDefinitions="*,Auto,Auto,Auto,Auto" ColumnSpacing="8">
+        <TextBlock Classes="header" Text="OUTPUT" />
+        <TextBlock Grid.Column="1" Classes="hint" Text="Lines" VerticalAlignment="Center" />
+        <ComboBox Grid.Column="2" ItemsSource="{Binding LineChoices}" SelectedItem="{Binding Lines}" MinHeight="26" VerticalAlignment="Center" />
+        <CheckBox Grid.Column="3" Content="Auto refresh" IsChecked="{Binding AutoRefresh}" VerticalAlignment="Center" Margin="6,0,0,0" />
+        <Button Grid.Column="4" Classes="icon" Command="{Binding RefreshCommand}" ToolTip.Tip="Refresh" AutomationProperties.Name="Refresh" VerticalAlignment="Center">
+          <Path Classes="lineIcon" Data="{StaticResource RefreshIconGeometry}" Width="14" Height="14" />
+        </Button>
+      </Grid>
+    </Border>
     <TextBox Name="LogText" Classes="output" Text="{Binding Text, Mode=OneWay}" />
   </DockPanel>
 </UserControl>
