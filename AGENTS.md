@@ -44,7 +44,7 @@
 
 ## Project
 
-- The app targets Debian-based Linux with systemd only: publish `linux-x64` and `linux-arm64`, never Windows.
+- The app targets Debian-based Linux with systemd only: publish `linux-x64` only, never Windows.
 - The only unit file the app may write or delete is its own drop-in (`zz-ollama-control-panel.conf`, plus its `.bak` and `.tmp`); the main unit and other drop-ins are read only.
 - The GUI never needs to run as root. Privileged work goes through `IPrivilegedRunner`, naming programs by absolute path. The script that runs as root stays a fixed text with everything variable passed as arguments or standard input, and every value written to a unit file is validated and escaped by `SystemdUnit`.
 - Run external programs only through `ICommandRunner`, which searches `PATH` alone.

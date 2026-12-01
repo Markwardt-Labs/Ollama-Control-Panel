@@ -101,19 +101,10 @@ jobs:
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Publish executables
-        run: |
-          dotnet publish App/App.csproj --configuration Release --runtime linux-x64 --output publish/linux-x64 -p:RestoreLockedMode=true -p:Version=${{ steps.version.outputs.version }}
-          dotnet publish App/App.csproj --configuration Release --runtime linux-arm64 --output publish/linux-arm64 -p:RestoreLockedMode=true -p:Version=${{ steps.version.outputs.version }}
-
-      # Release assets are named after their file, so the two builds need distinct names.
-      - name: Name release assets
-        run: |
-          mkdir publish/assets
-          cp publish/linux-x64/Markwardt.OllamaControlPanel publish/assets/Markwardt.OllamaControlPanel-linux-x64
-          cp publish/linux-arm64/Markwardt.OllamaControlPanel publish/assets/Markwardt.OllamaControlPanel-linux-arm64
+      - name: Publish executable
+        run: dotnet publish App/App.csproj --configuration Release --runtime linux-x64 --output publish/linux-x64 -p:RestoreLockedMode=true -p:Version=${{ steps.version.outputs.version }}
 
       - name: Upload release assets
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: gh release upload "${{ steps.version.outputs.version }}" publish/assets/* THIRD-PARTY-NOTICES.txt
+        run: gh release upload "${{ steps.version.outputs.version }}" publish/linux-x64/OllamaControl THIRD-PARTY-NOTICES.txt

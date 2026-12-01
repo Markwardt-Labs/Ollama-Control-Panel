@@ -20,7 +20,7 @@ Third-party license notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES
 
 ## Requirements
 
-- A Debian-based Linux distribution with systemd, x86-64 or ARM64, running a desktop session (X11,
+- A Debian-based Linux distribution with systemd, x86-64, running a desktop session (X11,
   or Wayland with XWayland). No separate .NET runtime install is needed.
 - The X11 and font libraries the window loads, which any desktop install has:
   `sudo apt install libx11-6 libxcursor1 libxext6 libxfixes3 libxi6 libxrandr2 libice6 libsm6 libfontconfig1`.
@@ -31,13 +31,12 @@ Third-party license notices are in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES
 
 ## Installing
 
-Download the executable for your machine from the latest [Release](https://github.com/Markwardt-Labs/Ollama-Control-Panel/releases),
-`Markwardt.OllamaControlPanel-linux-x64` or `-linux-arm64`, then mark it executable and run it as your
-normal user (not with `sudo`):
+Download `OllamaControl` from the latest [Release](https://github.com/Markwardt-Labs/Ollama-Control-Panel/releases), then mark it
+executable and run it as your normal user (not with `sudo`):
 
 ```sh
-chmod +x Markwardt.OllamaControlPanel-linux-x64
-./Markwardt.OllamaControlPanel-linux-x64
+chmod +x OllamaControl
+./OllamaControl
 ```
 
 To build it yourself (.NET 10 SDK):

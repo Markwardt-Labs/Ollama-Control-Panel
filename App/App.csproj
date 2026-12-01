@@ -5,14 +5,14 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
     <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
-    <AssemblyName>Markwardt.OllamaControlPanel</AssemblyName>
+    <AssemblyName>OllamaControl</AssemblyName>
     <RootNamespace>Markwardt.OllamaControlPanel</RootNamespace>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <PublishDocumentationFile>false</PublishDocumentationFile>
     <!-- Removes the dependency on the target machine's libicu, which differs between Debian releases. -->
     <InvariantGlobalization>true</InvariantGlobalization>
     <OutputType>Exe</OutputType>
-    <RuntimeIdentifiers>linux-x64;linux-arm64</RuntimeIdentifiers>
+    <RuntimeIdentifiers>linux-x64</RuntimeIdentifiers>
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
